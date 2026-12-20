@@ -55,12 +55,14 @@ export interface ExperienceItem {
 }
 
 export interface AchievementItem {
+  id?: string;
   category: string;
   title: string;
   issuer: string;
   year: string;
   note: string;
   imageSrc?: string;
+  linkUrl?: string;
   isPlaceholder?: boolean;
 }
 

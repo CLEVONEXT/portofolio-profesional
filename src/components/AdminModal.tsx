@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   Activity,
   ArrowLeft,
+  Award,
   Eye,
   EyeOff,
   FolderKanban,
@@ -21,7 +22,7 @@ import {
   X,
 } from 'lucide-react';
 import type { Session } from '@supabase/supabase-js';
-import type { PortfolioSettings, ProjectItem, ProjectSlide } from '../data/portfolio';
+import type { AchievementItem, PortfolioSettings, ProjectItem, ProjectSlide } from '../data/portfolio';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 
 interface VisitorRow {
@@ -44,6 +45,8 @@ interface AdminModalProps {
   open: boolean;
   onClose: () => void;
   projects: ProjectItem[];
+  certificates: AchievementItem[];
+  onCertificatesChange: (certificates: AchievementItem[]) => void;
   settings: PortfolioSettings;
   onSaveSettings: (settings: PortfolioSettings) => void;
   onSaveProject: (updated: ProjectItem) => void;
@@ -52,7 +55,8 @@ interface AdminModalProps {
   localSessionViews: number;
 }
 
-type AdminTab = 'overview' | 'visitors' | 'messages' | 'projects' | 'settings';
+type AdminTab = 'overview' | 'visitors' | 'messages' | 'projects' | 'certificates' | 'settings';
+type SettingsSection = 'profile' | 'photo' | 'about' | 'socials' | 'skills';
 
 const FONT = 'font-sans';
 
@@ -71,6 +75,8 @@ export function AdminModal({
   open,
   onClose,
   projects,
+  certificates,
+  onCertificatesChange,
   settings,
   onSaveSettings,
   onSaveProject,
@@ -110,6 +116,20 @@ export function AdminModal({
   const [settingsSaveMessage, setSettingsSaveMessage] = useState('');
   const [profileUploadLoading, setProfileUploadLoading] = useState(false);
   const [profileUploadError, setProfileUploadError] = useState('');
+  const [settingsSection, setSettingsSection] = useState<SettingsSection>('profile');
+
+  const [certificateDraft, setCertificateDraft] = useState<AchievementItem | null>(certificates[0] ?? null);
+  const [selectedCertificateId, setSelectedCertificateId] = useState(certificates[0]?.id ?? '');
+  const [isCreatingCertificate, setIsCreatingCertificate] = useState(false);
+  const [certificateUploadLoading, setCertificateUploadLoading] = useState(false);
+  const [certificateUploadError, setCertificateUploadError] = useState('');
+  const [certificateMessage, setCertificateMessage] = useState('');
+
+  useEffect(() => {
+    if (isCreatingCertificate) return;
+    const found = certificates.find((item) => item.id === selectedCertificateId) ?? certificates[0] ?? null;
+    setCertificateDraft(found ? { ...found } : null);
+  }, [certificates, selectedCertificateId, isCreatingCertificate]);
 
   useEffect(() => setSettingsDraft(settings), [settings]);
   useEffect(() => {
@@ -333,6 +353,96 @@ export function AdminModal({
     if (!error) setMessages((prev) => prev.filter((m) => m.id !== id));
   };
 
+  const startNewCertificate = () => {
+    setIsCreatingCertificate(true);
+    setSelectedCertificateId('');
+    setCertificateDraft({
+      id: `certificate-${Date.now()}`,
+      category: 'Certification',
+      title: 'Sertifikat Baru',
+      issuer: '',
+      year: String(new Date().getFullYear()),
+      note: '',
+      imageSrc: '',
+      linkUrl: '',
+    });
+    setCertificateMessage('');
+  };
+
+  const handleCertificateUpload = async (file: File | undefined) => {
+    if (!file || !supabase) return;
+    if (!file.type.startsWith('image/')) {
+      setCertificateUploadError('File harus berupa gambar.');
+      return;
+    }
+    setCertificateUploadLoading(true);
+    setCertificateUploadError('');
+    const extension = file.name.split('.').pop()?.toLowerCase() || 'jpg';
+    const path = `certificates/certificate-${Date.now()}.${extension}`;
+    const { error } = await supabase.storage
+      .from('portfolio-assets')
+      .upload(path, file, { cacheControl: '3600', upsert: false, contentType: file.type });
+    if (error) {
+      setCertificateUploadError(error.message);
+      setCertificateUploadLoading(false);
+      return;
+    }
+    const { data } = supabase.storage.from('portfolio-assets').getPublicUrl(path);
+    setCertificateDraft((current) => current ? { ...current, imageSrc: data.publicUrl } : current);
+    setCertificateUploadLoading(false);
+  };
+
+  const handleSaveCertificate = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!certificateDraft || !supabase) return;
+    setSaving(true);
+    setCertificateMessage('');
+    const id = certificateDraft.id || `certificate-${Date.now()}`;
+    const { error } = await supabase.from('portfolio_certificates').upsert({
+      id,
+      category: certificateDraft.category,
+      title: certificateDraft.title,
+      issuer: certificateDraft.issuer,
+      year: certificateDraft.year,
+      note: certificateDraft.note,
+      image_src: certificateDraft.imageSrc || '',
+      link_url: certificateDraft.linkUrl || '',
+    }, { onConflict: 'id' });
+    setSaving(false);
+    if (error) {
+      setCertificateUploadError(error.message);
+      return;
+    }
+    const normalized = { ...certificateDraft, id };
+    const next = certificates.some((item) => item.id === id)
+      ? certificates.map((item) => item.id === id ? normalized : item)
+      : [normalized, ...certificates];
+    onCertificatesChange(next);
+    setIsCreatingCertificate(false);
+    setSelectedCertificateId(id);
+    setCertificateDraft(normalized);
+    setCertificateMessage('Sertifikat tersimpan.');
+  };
+
+  const handleDeleteCertificate = async () => {
+    if (!certificateDraft?.id || !supabase) return;
+    setSaving(true);
+    const { error } = await supabase
+      .from('portfolio_certificates')
+      .delete()
+      .eq('id', certificateDraft.id);
+    setSaving(false);
+    if (error) {
+      setCertificateUploadError(error.message);
+      return;
+    }
+    const next = certificates.filter((item) => item.id !== certificateDraft.id);
+    onCertificatesChange(next);
+    setIsCreatingCertificate(false);
+    setSelectedCertificateId(next[0]?.id ?? '');
+    setCertificateDraft(next[0] ?? null);
+  };
+
   const handleSaveSettings = async (e: FormEvent) => {
     e.preventDefault();
     if (!supabase) return;
@@ -425,6 +535,7 @@ export function AdminModal({
     { id: 'visitors', label: 'Pengunjung', icon: Users, count: totalVisitors },
     { id: 'messages', label: 'Pesan', icon: Mail, count: messages.length },
     { id: 'projects', label: 'Proyek', icon: FolderKanban, count: projects.length },
+    { id: 'certificates', label: 'Sertifikat', icon: Award, count: certificates.length },
     { id: 'settings', label: 'Pengaturan', icon: Settings },
   ];
 
@@ -1237,9 +1348,121 @@ export function AdminModal({
                       </form>
                     )}
 
+                    {tab === 'certificates' && (
+                      <div className="grid gap-5 xl:grid-cols-[260px_minmax(0,1fr)]">
+                        <aside className="rounded-2xl border border-[#303133] bg-[#151617] p-3">
+                          <button
+                            type="button"
+                            onClick={startNewCertificate}
+                            className="mb-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#F5F5F3] px-3 py-2.5 text-xs font-semibold text-[#0D0E0F]"
+                          >
+                            <Plus className="h-4 w-4" />
+                            Sertifikat Baru
+                          </button>
+                          <div className="space-y-2">
+                            {certificates.map((item) => (
+                              <button
+                                type="button"
+                                key={item.id ?? item.title}
+                                onClick={() => {
+                                  setIsCreatingCertificate(false);
+                                  setSelectedCertificateId(item.id ?? '');
+                                }}
+                                className={`w-full rounded-xl border p-3 text-left ${selectedCertificateId === item.id ? 'border-[#F5F5F3] bg-[#222325]' : 'border-[#303133] hover:border-[#777875]'}`}
+                              >
+                                <p className="truncate text-sm font-medium">{item.title}</p>
+                                <p className="mt-1 text-xs text-[#777875]">{item.issuer || item.category}</p>
+                              </button>
+                            ))}
+                          </div>
+                        </aside>
+
+                        {certificateDraft ? (
+                          <form onSubmit={handleSaveCertificate} className="space-y-4 rounded-2xl border border-[#303133] bg-[#151617] p-5">
+                            <div className="grid gap-4 md:grid-cols-2">
+                              <div>
+                                <label className="text-xs text-[#A5A5A3]">Judul</label>
+                                <input value={certificateDraft.title} onChange={(e) => setCertificateDraft({ ...certificateDraft, title: e.target.value })} className={INPUT} />
+                              </div>
+                              <div>
+                                <label className="text-xs text-[#A5A5A3]">Penerbit</label>
+                                <input value={certificateDraft.issuer} onChange={(e) => setCertificateDraft({ ...certificateDraft, issuer: e.target.value })} className={INPUT} />
+                              </div>
+                              <div>
+                                <label className="text-xs text-[#A5A5A3]">Kategori</label>
+                                <input value={certificateDraft.category} onChange={(e) => setCertificateDraft({ ...certificateDraft, category: e.target.value })} className={INPUT} />
+                              </div>
+                              <div>
+                                <label className="text-xs text-[#A5A5A3]">Tahun</label>
+                                <input value={certificateDraft.year} onChange={(e) => setCertificateDraft({ ...certificateDraft, year: e.target.value })} className={INPUT} />
+                              </div>
+                            </div>
+
+                            <div>
+                              <label className="text-xs text-[#A5A5A3]">Deskripsi</label>
+                              <textarea rows={4} value={certificateDraft.note} onChange={(e) => setCertificateDraft({ ...certificateDraft, note: e.target.value })} className={INPUT} />
+                            </div>
+
+                            <div className="grid gap-4 md:grid-cols-2">
+                              <div>
+                                <label className="text-xs text-[#A5A5A3]">Link sertifikat</label>
+                                <input type="url" value={certificateDraft.linkUrl ?? ''} onChange={(e) => setCertificateDraft({ ...certificateDraft, linkUrl: e.target.value })} placeholder="Tempel URL sertifikat" className={INPUT} />
+                              </div>
+                              <div>
+                                <label className="text-xs text-[#A5A5A3]">Upload foto sertifikat</label>
+                                <input type="file" accept="image/*" disabled={certificateUploadLoading} onChange={(e) => void handleCertificateUpload(e.target.files?.[0])} className="mt-1.5 block w-full text-xs file:mr-3 file:rounded-full file:border-0 file:bg-[#F5F5F3] file:px-4 file:py-2 file:text-xs file:font-semibold file:text-[#0D0E0F]" />
+                              </div>
+                            </div>
+
+                            {certificateDraft.imageSrc && (
+                              <img src={certificateDraft.imageSrc} alt="Preview sertifikat" className="max-h-72 w-full rounded-xl object-contain bg-[#0D0E0F]" />
+                            )}
+                            {certificateUploadLoading && <p className="text-xs text-[#A5A5A3]">Mengupload sertifikat...</p>}
+                            {certificateUploadError && <p className="text-xs text-red-400">{certificateUploadError}</p>}
+                            {certificateMessage && <p className="text-xs text-emerald-400">{certificateMessage}</p>}
+
+                            <div className="flex items-center justify-between gap-3">
+                              {certificateDraft.id && (
+                                <button type="button" onClick={handleDeleteCertificate} disabled={saving} className="inline-flex items-center gap-2 rounded-full border border-red-500/60 px-4 py-2 text-xs text-red-400">
+                                  <Trash2 className="h-3.5 w-3.5" /> Hapus
+                                </button>
+                              )}
+                              <button type="submit" disabled={saving} className="ml-auto inline-flex items-center gap-2 rounded-full bg-[#F5F5F3] px-5 py-2.5 text-xs font-semibold text-[#0D0E0F]">
+                                <Save className="h-4 w-4" /> {saving ? 'Menyimpan...' : 'Simpan Sertifikat'}
+                              </button>
+                            </div>
+                          </form>
+                        ) : (
+                          <div className="flex min-h-64 items-center justify-center rounded-2xl border border-dashed border-[#303133] text-sm text-[#777875]">
+                            Pilih atau buat sertifikat baru.
+                          </div>
+                        )}
+                      </div>
+                    )}
+
                     {/* Settings */}
                     {tab === 'settings' && (
                       <form onSubmit={handleSaveSettings} className="space-y-5">
+                        <div className="flex flex-wrap gap-2 rounded-2xl border border-[#303133] bg-[#151617] p-2">
+                          {([
+                            ['profile', 'Profil'],
+                            ['photo', 'Foto'],
+                            ['about', 'Tentang'],
+                            ['socials', 'Sosial'],
+                            ['skills', 'Skill'],
+                          ] as const).map(([id, label]) => (
+                            <button
+                              type="button"
+                              key={id}
+                              onClick={() => setSettingsSection(id)}
+                              className={`rounded-xl px-3.5 py-2 text-xs font-medium ${settingsSection === id ? 'bg-[#F5F5F3] text-[#0D0E0F]' : 'text-[#A5A5A3] hover:bg-[#222325] hover:text-[#F5F5F3]'}`}
+                            >
+                              {label}
+                            </button>
+                          ))}
+                        </div>
+
+                        {settingsSection === 'profile' && (
                         <div className="grid gap-4 rounded-2xl border border-[#303133] bg-[#151617] p-5 md:grid-cols-2">
                           {([
                             ['owner', 'Nama profil'],
@@ -1261,7 +1484,9 @@ export function AdminModal({
                             </div>
                           ))}
                         </div>
+                        )}
 
+                        {settingsSection === 'photo' && (
                         <div className="rounded-2xl border border-[#303133] bg-[#151617] p-5">
                           <label className="block text-xs font-medium text-[#A5A5A3]">Foto profil</label>
                           <div className="mt-3 flex items-center gap-4">
@@ -1288,7 +1513,9 @@ export function AdminModal({
                           {profileUploadError && <p className="mt-2 text-xs text-red-400">{profileUploadError}</p>}
                           <p className="mt-2 text-[11px] text-[#777875]">Pilih gambar; URL publik dibuat otomatis.</p>
                         </div>
+                        )}
 
+                        {settingsSection === 'about' && (
                         <div className="grid gap-4 rounded-2xl border border-[#303133] bg-[#151617] p-5">
                           {([
                             ['headline', 'Headline tentang'],
@@ -1309,7 +1536,9 @@ export function AdminModal({
                             </div>
                           ))}
                         </div>
+                        )}
 
+                        {settingsSection === 'socials' && (
                         <div className="rounded-2xl border border-[#303133] bg-[#151617] p-5">
                           <div className="flex items-center justify-between gap-3">
                             <div>
@@ -1364,7 +1593,9 @@ export function AdminModal({
                             ))}
                           </div>
                         </div>
+                        )}
 
+                        {settingsSection === 'skills' && (
                         <div className="rounded-2xl border border-[#303133] bg-[#151617] p-5">
                           <label className="block text-xs font-medium text-[#A5A5A3]">
                             Skill groups dan tech badges (JSON)
@@ -1379,6 +1610,7 @@ export function AdminModal({
                             Ubah nama/item/deskripsi skill pada `skillGroups`, dan badge pada `techBadges`.
                           </p>
                         </div>
+                        )}
 
                         {saveError && <p className="text-xs text-red-400">{saveError}</p>}
                         {settingsSaveMessage && <p className="text-xs text-emerald-400">{settingsSaveMessage}</p>}

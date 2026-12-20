@@ -1,7 +1,5 @@
 ﻿import { motion } from 'framer-motion';
 import { UI_COPY, type Lang } from '../data/i18n';
-import { SITE } from '../data/portfolio';
-import { PlaceholderFrame } from './PlaceholderFrame';
 
 interface AboutProps {
   lang: Lang;
@@ -26,40 +24,26 @@ export function About({ lang }: AboutProps) {
           </div>
         </div>
 
-        <div className="mt-10 grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-14">
-          {/* Personal photography */}
-          <motion.div
-            initial={{ opacity: 1, y: 0 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: '-80px' }}
-            transition={{ duration: 0.45 }}
-            className="lg:col-span-5"
-          >
-            <PlaceholderFrame
-              src={SITE.profileImage || undefined}
-              alt={`${SITE.owner} personal workspace`}
-              label={`${SITE.owner} — Personal Photography`}
-              aspectClass="aspect-[4/5]"
-              roundedClass="rounded-2xl"
-            />
-          </motion.div>
-
-          {/* Human-centered copy */}
+        <div className="mt-10 max-w-5xl">
           <motion.div
             initial={{ opacity: 1, y: 0 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: '-80px' }}
             transition={{ duration: 0.45, delay: 0.08 }}
-            className="lg:col-span-7"
+            className="grid gap-8 lg:grid-cols-12"
           >
-            <p className="text-[17px] leading-relaxed text-[#191919] dark:text-[#F5F5F3]">
-              {copy.intro}
-            </p>
-            <p className="mt-4 text-[15px] leading-relaxed text-[#686868] dark:text-[#A5A5A3]">
-              {copy.journey}
-            </p>
+            <div className="lg:col-span-5">
+              <p className="text-[17px] leading-relaxed text-[#191919] dark:text-[#F5F5F3]">
+                {copy.intro}
+              </p>
+            </div>
+            <div className="lg:col-span-7">
+              <p className="text-[15px] leading-relaxed text-[#686868] dark:text-[#A5A5A3]">
+                {copy.journey}
+              </p>
+            </div>
 
-            <dl className="mt-8 grid grid-cols-1 gap-px overflow-hidden rounded-2xl border border-[#E5E3DD] bg-[#E5E3DD] dark:border-[#303133] dark:bg-[#303133] sm:grid-cols-3">
+            <dl className="mt-2 grid grid-cols-1 gap-px overflow-hidden rounded-2xl border border-[#E5E3DD] bg-[#E5E3DD] dark:border-[#303133] dark:bg-[#303133] sm:grid-cols-3 lg:col-span-12">
               {copy.highlights.map((item) => (
                 <div key={item.label} className="bg-[#FFFFFF] p-5 dark:bg-[#1B1C1E]">
                   <dt className="meta-label">{item.label}</dt>

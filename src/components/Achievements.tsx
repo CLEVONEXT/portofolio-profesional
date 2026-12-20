@@ -1,13 +1,14 @@
 ﻿import { motion } from 'framer-motion';
 import { UI_COPY, type Lang } from '../data/i18n';
-import { ACHIEVEMENTS } from '../data/portfolio';
+import type { AchievementItem } from '../data/portfolio';
 import { PlaceholderFrame } from './PlaceholderFrame';
 
 interface AchievementsProps {
   lang: Lang;
+  certificates: AchievementItem[];
 }
 
-export function Achievements({ lang }: AchievementsProps) {
+export function Achievements({ lang, certificates }: AchievementsProps) {
   const copy = UI_COPY[lang].achievements;
 
   return (
@@ -30,7 +31,7 @@ export function Achievements({ lang }: AchievementsProps) {
         </div>
 
         <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-          {ACHIEVEMENTS.map((item, idx) => (
+          {certificates.map((item, idx) => (
             <motion.article
               key={`${item.category}-${idx}`}
               initial={{ opacity: 1, y: 0 }}
@@ -64,6 +65,16 @@ export function Achievements({ lang }: AchievementsProps) {
               <p className="mt-4 border-t border-[#E5E3DD] px-1 pt-4 text-sm leading-relaxed text-[#686868] dark:border-[#303133] dark:text-[#A5A5A3]">
                 {item.note}
               </p>
+              {item.linkUrl && (
+                <a
+                  href={item.linkUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-4 inline-flex items-center justify-center rounded-full border border-[#E5E3DD] px-4 py-2 text-sm font-medium hover:border-[#191919] dark:border-[#303133] dark:hover:border-[#F5F5F3]"
+                >
+                  Lihat sertifikat
+                </a>
+              )}
             </motion.article>
           ))}
         </div>

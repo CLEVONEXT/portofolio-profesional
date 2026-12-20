@@ -18,6 +18,8 @@ import {
   PROJECTS,
   applyPortfolioSettings,
   getDefaultPortfolioSettings,
+  ACHIEVEMENTS,
+  type AchievementItem,
   type PortfolioSettings,
   type ProjectItem,
 } from './data/portfolio';
@@ -40,6 +42,7 @@ export default function App() {
   const [lang, setLang] = useState<Lang>(readStoredLang);
   const [theme, setTheme] = useState<Theme>(readStoredTheme);
   const [projects, setProjects] = useState<ProjectItem[]>(PROJECTS);
+  const [certificates, setCertificates] = useState<AchievementItem[]>(ACHIEVEMENTS);
   const [portfolioSettings, setPortfolioSettings] = useState<PortfolioSettings>(getDefaultPortfolioSettings);
   const [, setSettingsRevision] = useState(0);
   const [selectedProjectSlug, setSelectedProjectSlug] = useState<string | null>(null);
@@ -70,6 +73,23 @@ export default function App() {
 
   useEffect(() => {
     if (!supabase) return;
+    supabase
+      .from('portfolio_certificates')
+      .select('id, category, title, issuer, year, note, image_src, link_url')
+      .order('created_at', { ascending: false })
+      .then(({ data }) => {
+        if (!data || data.length === 0) return;
+        setCertificates(data.map((row) => ({
+          id: row.id,
+          category: row.category || 'Certification',
+          title: row.title,
+          issuer: row.issuer || '',
+          year: row.year || '',
+          note: row.note || '',
+          imageSrc: row.image_src || '',
+          linkUrl: row.link_url || '',
+        })));
+      });
     supabase
       .from('portfolio_settings')
       .select('value')
@@ -179,7 +199,7 @@ export default function App() {
               <Projects lang={lang} projects={projects} onSelectProject={(project) => setSelectedProjectSlug(project.slug)} />
               <Skills lang={lang} />
               <Experience lang={lang} />
-              <Achievements lang={lang} />
+              <Achievements lang={lang} certificates={certificates} />
               <Contact lang={lang} />
             </>
           )}
@@ -193,6 +213,8 @@ export default function App() {
           open={adminOpen}
           onClose={() => setAdminOpen(false)}
           projects={projects}
+          certificates={certificates}
+          onCertificatesChange={setCertificates}
           settings={portfolioSettings}
           onSaveSettings={handleSaveSettings}
           onSaveProject={handleSaveProject}

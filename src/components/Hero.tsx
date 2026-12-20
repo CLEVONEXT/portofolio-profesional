@@ -73,7 +73,7 @@ export function Hero({ lang }: HeroProps) {
                 src={SITE.profileImage || undefined}
                 alt={`Portrait of ${SITE.owner}`}
                 label={`Portrait of ${SITE.owner}`}
-                aspectClass="aspect-[4/3] lg:aspect-[4/5]"
+                aspectClass="aspect-[4/5] lg:aspect-[4/5]"
                 roundedClass="rounded-2xl"
               />
 

@@ -47,6 +47,24 @@ drop policy if exists "settings_write_auth" on public.portfolio_settings;
 create policy "settings_write_auth" on public.portfolio_settings for all
   to authenticated using (true) with check (true);
 
+create table if not exists public.portfolio_certificates (
+  id text primary key,
+  category text default 'Certification',
+  title text not null,
+  issuer text,
+  year text,
+  note text,
+  image_src text,
+  link_url text,
+  created_at timestamptz default now()
+);
+alter table public.portfolio_certificates enable row level security;
+drop policy if exists "certificates_select_public" on public.portfolio_certificates;
+create policy "certificates_select_public" on public.portfolio_certificates for select using (true);
+drop policy if exists "certificates_write_auth" on public.portfolio_certificates;
+create policy "certificates_write_auth" on public.portfolio_certificates for all
+  to authenticated using (true) with check (true);
+
 create table if not exists public.portfolio_projects (
   slug text primary key,
   title text not null,
