@@ -2,40 +2,6 @@
 -- Run this once in the Supabase SQL editor. All tables use RLS;
 -- admins are users created under Authentication > Users.
 
-insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values (
-  'portfolio-assets',
-  'portfolio-assets',
-  true,
-  5242880,
-  array['image/jpeg', 'image/png', 'image/webp', 'image/gif']
-)
-on conflict (id) do update set
-  public = excluded.public,
-  file_size_limit = excluded.file_size_limit,
-  allowed_mime_types = excluded.allowed_mime_types;
-
-drop policy if exists "portfolio_assets_public_read" on storage.objects;
-create policy "portfolio_assets_public_read"
-on storage.objects for select
-using (bucket_id = 'portfolio-assets');
-
-drop policy if exists "portfolio_assets_auth_insert" on storage.objects;
-create policy "portfolio_assets_auth_insert"
-on storage.objects for insert to authenticated
-with check (bucket_id = 'portfolio-assets');
-
-drop policy if exists "portfolio_assets_auth_update" on storage.objects;
-create policy "portfolio_assets_auth_update"
-on storage.objects for update to authenticated
-using (bucket_id = 'portfolio-assets')
-with check (bucket_id = 'portfolio-assets');
-
-drop policy if exists "portfolio_assets_auth_delete" on storage.objects;
-create policy "portfolio_assets_auth_delete"
-on storage.objects for delete to authenticated
-using (bucket_id = 'portfolio-assets');
-
 create table if not exists public.portfolio_settings (
   key text primary key,
   value jsonb not null default '{}'::jsonb
