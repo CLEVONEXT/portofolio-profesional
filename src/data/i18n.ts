@@ -221,3 +221,23 @@ export const UI_COPY = {
 };
 
 export type UICopy = (typeof UI_COPY)['en'];
+
+export type UILanguages = typeof UI_COPY;
+
+function mergeCopy(base: unknown, override: unknown): unknown {
+  if (Array.isArray(base) || Array.isArray(override)) return override ?? base;
+  if (base && typeof base === 'object' && override && typeof override === 'object') {
+    const result: Record<string, unknown> = { ...(base as Record<string, unknown>) };
+    for (const [key, value] of Object.entries(override as Record<string, unknown>)) {
+      result[key] = mergeCopy((base as Record<string, unknown>)[key], value);
+    }
+    return result;
+  }
+  return override ?? base;
+}
+
+export function applyUICopy(copy: UILanguages) {
+  const merged = mergeCopy(UI_COPY, copy) as UILanguages;
+  Object.assign(UI_COPY.en, merged.en);
+  Object.assign(UI_COPY.id, merged.id);
+}

@@ -1,3 +1,5 @@
+import { UI_COPY, type UILanguages } from './i18n';
+
 export interface NavItem {
   id: string;
   label: string;
@@ -184,6 +186,7 @@ export interface PortfolioSettings {
   };
   skillGroups: SkillGroup[];
   techBadges: TechBadge[];
+  copy: UILanguages;
 }
 
 export function getDefaultPortfolioSettings(): PortfolioSettings {
@@ -204,6 +207,7 @@ export function getDefaultPortfolioSettings(): PortfolioSettings {
     },
     skillGroups: SKILL_GROUPS.map((group) => ({ ...group, items: [...group.items] })),
     techBadges: TECH_STACK_BADGES.map((badge) => ({ ...badge })),
+    copy: JSON.parse(JSON.stringify(UI_COPY)) as UILanguages,
   };
 }
 

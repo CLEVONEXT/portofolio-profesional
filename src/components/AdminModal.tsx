@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import type { Session } from '@supabase/supabase-js';
 import type { AchievementItem, PortfolioSettings, ProjectItem, ProjectSlide } from '../data/portfolio';
+import { UI_COPY, applyUICopy, type UILanguages } from '../data/i18n';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 
 interface VisitorRow {
@@ -56,7 +57,7 @@ interface AdminModalProps {
 }
 
 type AdminTab = 'overview' | 'visitors' | 'messages' | 'projects' | 'certificates' | 'settings';
-type SettingsSection = 'profile' | 'photo' | 'about' | 'socials' | 'skills';
+type SettingsSection = 'profile' | 'photo' | 'about' | 'socials' | 'skills' | 'copy';
 
 const FONT = 'font-sans';
 
@@ -113,6 +114,7 @@ export function AdminModal({
 
   const [settingsDraft, setSettingsDraft] = useState<PortfolioSettings>(settings);
   const [settingsText, setSettingsText] = useState('');
+  const [copyText, setCopyText] = useState('');
   const [settingsSaveMessage, setSettingsSaveMessage] = useState('');
   const [profileUploadLoading, setProfileUploadLoading] = useState(false);
   const [profileUploadError, setProfileUploadError] = useState('');
@@ -132,6 +134,9 @@ export function AdminModal({
   }, [certificates, selectedCertificateId, isCreatingCertificate]);
 
   useEffect(() => setSettingsDraft(settings), [settings]);
+  useEffect(() => {
+    setCopyText(JSON.stringify(settingsDraft.copy ?? UI_COPY, null, 2));
+  }, [settingsDraft.copy]);
   useEffect(() => {
     if (tab === 'settings') {
       setSettingsText(JSON.stringify({
@@ -465,16 +470,28 @@ export function AdminModal({
       }
     }
     const normalized = { ...settingsDraft, skillGroups: parsedSkills, techBadges: parsedBadges };
+    let parsedCopy: UILanguages = normalized.copy ?? UI_COPY;
+    if (copyText.trim()) {
+      try {
+        parsedCopy = JSON.parse(copyText) as UILanguages;
+      } catch {
+        setSaveError('JSON teks website tidak valid.');
+        setSaving(false);
+        return;
+      }
+    }
+    const withCopy = { ...normalized, copy: parsedCopy };
     const { error } = await supabase
       .from('portfolio_settings')
-      .upsert({ key: 'site', value: normalized }, { onConflict: 'key' });
+      .upsert({ key: 'site', value: withCopy }, { onConflict: 'key' });
     setSaving(false);
     if (error) {
       setSaveError(`Supabase error: ${error.message}`);
       return;
     }
-    setSettingsDraft(normalized);
-    onSaveSettings(normalized);
+    setSettingsDraft(withCopy);
+    applyUICopy(parsedCopy);
+    onSaveSettings(withCopy);
     setSettingsSaveMessage('Pengaturan tersimpan.');
   };
 
@@ -1450,6 +1467,7 @@ export function AdminModal({
                             ['about', 'Tentang'],
                             ['socials', 'Sosial'],
                             ['skills', 'Skill'],
+                            ['copy', 'Teks Website'],
                           ] as const).map(([id, label]) => (
                             <button
                               type="button"
@@ -1609,6 +1627,21 @@ export function AdminModal({
                           <p className="mt-1.5 text-[11px] text-[#777875]">
                             Ubah nama/item/deskripsi skill pada `skillGroups`, dan badge pada `techBadges`.
                           </p>
+                        </div>
+                        )}
+                        {settingsSection === 'copy' && (
+                        <div className="rounded-2xl border border-[#303133] bg-[#151617] p-5">
+                          <label className="block text-sm font-medium text-[#F5F5F3]">Teks semua halaman (EN / ID)</label>
+                          <p className="mt-1 text-[11px] leading-relaxed text-[#777875]">
+                            Edit teks Navbar, Hero, About, Projects, Skills, Experience, Achievements, Contact, dan Footer di sini.
+                            Struktur JSON tidak boleh dihapus.
+                          </p>
+                          <textarea
+                            rows={28}
+                            value={copyText}
+                            onChange={(e) => setCopyText(e.target.value)}
+                            className={`${INPUT} mt-3 font-mono text-xs`}
+                          />
                         </div>
                         )}
 

@@ -14,6 +14,7 @@ import { Skills } from './components/Skills';
 import { SocialConnect } from './components/SocialConnect';
 import { SplashScreen } from './components/SplashScreen';
 import type { Lang } from './data/i18n';
+import { applyUICopy } from './data/i18n';
 import {
   PROJECTS,
   applyPortfolioSettings,
@@ -99,6 +100,7 @@ export default function App() {
         if (!data?.value) return;
         const settings = data.value as PortfolioSettings;
         applyPortfolioSettings(settings);
+        if (settings.copy) applyUICopy(settings.copy);
         setPortfolioSettings(settings);
         setSettingsRevision((revision) => revision + 1);
       });
@@ -162,6 +164,7 @@ export default function App() {
 
   const handleSaveSettings = (settings: PortfolioSettings) => {
     applyPortfolioSettings(settings);
+    if (settings.copy) applyUICopy(settings.copy);
     setPortfolioSettings(settings);
     setSettingsRevision((revision) => revision + 1);
   };
