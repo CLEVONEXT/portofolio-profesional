@@ -115,7 +115,6 @@ export function AdminModal({
   useEffect(() => {
     if (tab === 'settings') {
       setSettingsText(JSON.stringify({
-        socials: settingsDraft.socials,
         skillGroups: settingsDraft.skillGroups,
         techBadges: settingsDraft.techBadges,
       }, null, 2));
@@ -341,24 +340,21 @@ export function AdminModal({
     setSettingsSaveMessage('');
     let parsedSkills = settingsDraft.skillGroups;
     let parsedBadges = settingsDraft.techBadges;
-    let parsedSocials = settingsDraft.socials;
     if (settingsText.trim()) {
       try {
         const parsed = JSON.parse(settingsText) as {
-          socials?: PortfolioSettings['socials'];
           skillGroups?: PortfolioSettings['skillGroups'];
           techBadges?: PortfolioSettings['techBadges'];
         };
         parsedSkills = parsed.skillGroups ?? parsedSkills;
         parsedBadges = parsed.techBadges ?? parsedBadges;
-        parsedSocials = parsed.socials ?? parsedSocials;
       } catch {
-        setSaveError('JSON Skills/Sosial tidak valid.');
+        setSaveError('JSON Skill/tech badges tidak valid.');
         setSaving(false);
         return;
       }
     }
-    const normalized = { ...settingsDraft, socials: parsedSocials, skillGroups: parsedSkills, techBadges: parsedBadges };
+    const normalized = { ...settingsDraft, skillGroups: parsedSkills, techBadges: parsedBadges };
     const { error } = await supabase
       .from('portfolio_settings')
       .upsert({ key: 'site', value: normalized }, { onConflict: 'key' });
@@ -370,6 +366,32 @@ export function AdminModal({
     setSettingsDraft(normalized);
     onSaveSettings(normalized);
     setSettingsSaveMessage('Pengaturan tersimpan.');
+  };
+
+  const updateSocial = (index: number, patch: Partial<PortfolioSettings['socials'][number]>) => {
+    setSettingsDraft((current) => ({
+      ...current,
+      socials: current.socials.map((social, socialIndex) =>
+        socialIndex === index ? { ...social, ...patch } : social
+      ),
+    }));
+  };
+
+  const addSocial = () => {
+    setSettingsDraft((current) => ({
+      ...current,
+      socials: [
+        ...current.socials,
+        { label: 'New Social', href: 'https://', handle: 'New Social' },
+      ],
+    }));
+  };
+
+  const removeSocial = (index: number) => {
+    setSettingsDraft((current) => ({
+      ...current,
+      socials: current.socials.filter((_, socialIndex) => socialIndex !== index),
+    }));
   };
 
   const handleProfileUpload = async (file: File | undefined) => {
@@ -1289,8 +1311,63 @@ export function AdminModal({
                         </div>
 
                         <div className="rounded-2xl border border-[#303133] bg-[#151617] p-5">
+                          <div className="flex items-center justify-between gap-3">
+                            <div>
+                              <h3 className="text-sm font-medium text-[#F5F5F3]">Tautan sosial</h3>
+                              <p className="mt-1 text-[11px] text-[#777875]">Tempel atau ubah URL langsung pada setiap kartu.</p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={addSocial}
+                              className="inline-flex items-center gap-1.5 rounded-full border border-[#303133] px-3 py-2 text-xs font-medium hover:border-[#F5F5F3]"
+                            >
+                              <Plus className="h-3.5 w-3.5" />
+                              Tambah
+                            </button>
+                          </div>
+
+                          <div className="mt-4 grid gap-3 md:grid-cols-2">
+                            {settingsDraft.socials.map((social, index) => (
+                              <div key={`${social.label}-${index}`} className="rounded-xl border border-[#303133] p-3">
+                                <div className="grid gap-2">
+                                  <input
+                                    aria-label={`Nama sosial ${index + 1}`}
+                                    value={social.label}
+                                    onChange={(e) => updateSocial(index, {
+                                      label: e.target.value,
+                                      handle: social.handle || e.target.value,
+                                    })}
+                                    placeholder="Nama platform"
+                                    className={INPUT}
+                                  />
+                                  <input
+                                    aria-label={`Link sosial ${index + 1}`}
+                                    type="url"
+                                    value={social.href}
+                                    onChange={(e) => updateSocial(index, { href: e.target.value })}
+                                    onPaste={(e) => updateSocial(index, { href: e.clipboardData.getData('text').trim() })}
+                                    placeholder="Tempel link sosial"
+                                    className={INPUT}
+                                  />
+                                </div>
+                                <div className="mt-3 flex justify-end">
+                                  <button
+                                    type="button"
+                                    onClick={() => removeSocial(index)}
+                                    className="inline-flex items-center gap-1.5 text-xs font-medium text-red-400 hover:text-red-300"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                    Hapus
+                                  </button>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className="rounded-2xl border border-[#303133] bg-[#151617] p-5">
                           <label className="block text-xs font-medium text-[#A5A5A3]">
-                            Sosial, skill groups, dan tech badges (JSON)
+                            Skill groups dan tech badges (JSON)
                           </label>
                           <textarea
                             rows={18}
@@ -1299,7 +1376,7 @@ export function AdminModal({
                             className={`${INPUT} mt-2 font-mono text-xs`}
                           />
                           <p className="mt-1.5 text-[11px] text-[#777875]">
-                            Ubah link sosial pada `socials`, nama/item/deskripsi skill pada `skillGroups`, dan badge pada `techBadges`.
+                            Ubah nama/item/deskripsi skill pada `skillGroups`, dan badge pada `techBadges`.
                           </p>
                         </div>
 

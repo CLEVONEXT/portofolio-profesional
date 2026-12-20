@@ -44,10 +44,13 @@ export function SocialConnect({ lang }: SocialConnectProps) {
 
   return (
     <section aria-label={label} className="border-y border-[#E5E3DD] bg-[#ECEBE6] dark:border-[#303133] dark:bg-[#151617]">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-4 px-5 py-5 sm:px-6 lg:px-8">
-        <span className="text-sm font-medium text-[#686868] dark:text-[#A5A5A3]">{label}</span>
+      <div className="mx-auto max-w-6xl px-5 py-6 sm:px-6 lg:px-8">
+        <div className="mb-4 flex items-center justify-between gap-4">
+          <span className="text-sm font-semibold text-[#191919] dark:text-[#F5F5F3]">{label}</span>
+          <span className="text-xs text-[#686868] dark:text-[#A5A5A3]">{SITE.socials.length} channels</span>
+        </div>
 
-        <ul className="flex flex-wrap items-center gap-2 sm:gap-3">
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {SITE.socials.map((social) => (
             <li key={social.label}>
               <a
@@ -56,10 +59,16 @@ export function SocialConnect({ lang }: SocialConnectProps) {
                 rel={social.href.startsWith('mailto:') ? undefined : 'noreferrer'}
                 aria-label={social.label}
                 title={social.label}
-                className="inline-flex items-center gap-2 rounded-full border border-[#E5E3DD] bg-[#FFFFFF] px-3.5 py-2 text-xs font-medium text-[#191919] transition-colors hover:border-[#191919] dark:border-[#303133] dark:bg-[#1B1C1E] dark:text-[#F5F5F3] dark:hover:border-[#F5F5F3]"
+                className="group flex min-h-20 items-center gap-3 rounded-xl border border-[#E5E3DD] bg-[#FFFFFF] p-4 text-[#191919] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#191919] hover:shadow-lg dark:border-[#303133] dark:bg-[#1B1C1E] dark:text-[#F5F5F3] dark:hover:border-[#F5F5F3]"
               >
-                {ICONS[social.label] ?? <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />}
-                <span className="hidden sm:inline">{social.label}</span>
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#E5E3DD] dark:border-[#303133]">
+                  {ICONS[social.label] ?? <ArrowUpRight className="h-4 w-4" aria-hidden="true" />}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold">{social.label}</span>
+                  <span className="mt-0.5 block truncate text-xs text-[#686868] dark:text-[#A5A5A3]">{social.handle}</span>
+                </span>
+                <ArrowUpRight className="h-4 w-4 shrink-0 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" />
               </a>
             </li>
           ))}
