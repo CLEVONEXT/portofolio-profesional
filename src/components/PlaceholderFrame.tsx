@@ -1,0 +1,50 @@
+import { Image as ImageIcon } from 'lucide-react';
+
+interface PlaceholderFrameProps {
+  src?: string;
+  alt: string;
+  label: string;
+  aspectClass: string;
+  roundedClass?: string;
+}
+
+/**
+ * Renders a real image when `src` is provided, otherwise an honest neutral
+ * placeholder (no fake screenshots). Adapts to light/dark mode automatically.
+ */
+export function PlaceholderFrame({
+  src,
+  alt,
+  label,
+  aspectClass,
+  roundedClass = 'rounded-xl',
+}: PlaceholderFrameProps) {
+  if (src) {
+    return (
+      <div
+        className={`relative overflow-hidden border border-[#E5E3DD] bg-[#ECEBE6] dark:border-[#303133] dark:bg-[#1B1C1E] ${roundedClass} ${aspectClass}`}
+      >
+        <img
+          src={src}
+          alt={alt}
+          loading="lazy"
+          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div
+      role="img"
+      aria-label={alt}
+      className={`relative flex flex-col items-center justify-center overflow-hidden border border-[#E5E3DD] bg-[#ECEBE6] p-6 text-center text-[#686868] dark:border-[#303133] dark:bg-[#1B1C1E] dark:text-[#A5A5A3] ${roundedClass} ${aspectClass}`}
+    >
+      <div className="flex h-11 w-11 items-center justify-center rounded-full border border-[#E5E3DD] bg-[#FFFFFF] dark:border-[#303133] dark:bg-[#151617]">
+        <ImageIcon className="h-4 w-4 opacity-70" aria-hidden="true" />
+      </div>
+      <p className="mt-3 text-sm font-medium opacity-90">{label}</p>
+      <span className="mt-1 text-[11px] opacity-60">Photography / Preview</span>
+    </div>
+  );
+}

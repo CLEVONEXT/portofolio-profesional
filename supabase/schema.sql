@@ -1,0 +1,58 @@
+-- CLEVONEXT portfolio — Supabase schema
+-- Run this once in the Supabase SQL editor. All tables use RLS;
+-- admins are users created under Authentication > Users.
+
+create table if not exists public.portfolio_projects (
+  slug text primary key,
+  title text not null,
+  category text,
+  year text,
+  role text,
+  summary text,
+  overview text,
+  challenges text,
+  contribution text,
+  stack text[] default '{}',
+  mode text default 'website',
+  live_url text,
+  app_url text,
+  repo_url text,
+  image_src text,
+  slides jsonb default '[]'::jsonb
+);
+alter table public.portfolio_projects enable row level security;
+drop policy if exists "projects_select_public" on public.portfolio_projects;
+create policy "projects_select_public" on public.portfolio_projects for select using (true);
+drop policy if exists "projects_write_auth" on public.portfolio_projects;
+create policy "projects_write_auth" on public.portfolio_projects for all
+  to authenticated using (true) with check (true);
+
+create table if not exists public.portfolio_visitors (
+  id uuid primary key default gen_random_uuid(),
+  path text default '/',
+  lang text default 'en',
+  user_agent text,
+  visited_at timestamptz default now()
+);
+alter table public.portfolio_visitors enable row level security;
+-- Anonymous visitors may record a view; only admins may read analytics.
+drop policy if exists "visitors_insert_public" on public.portfolio_visitors;
+create policy "visitors_insert_public" on public.portfolio_visitors for insert with check (true);
+drop policy if exists "visitors_select_auth" on public.portfolio_visitors;
+create policy "visitors_select_auth" on public.portfolio_visitors for select to authenticated using (true);
+
+create table if not exists public.portfolio_messages (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  email text not null,
+  message text not null,
+  created_at timestamptz default now()
+);
+alter table public.portfolio_messages enable row level security;
+-- Visitors may submit the contact form; only admins may read or delete.
+drop policy if exists "messages_insert_public" on public.portfolio_messages;
+create policy "messages_insert_public" on public.portfolio_messages for insert with check (true);
+drop policy if exists "messages_select_auth" on public.portfolio_messages;
+create policy "messages_select_auth" on public.portfolio_messages for select to authenticated using (true);
+drop policy if exists "messages_delete_auth" on public.portfolio_messages;
+create policy "messages_delete_auth" on public.portfolio_messages for delete to authenticated using (true);

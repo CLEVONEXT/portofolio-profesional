@@ -1,0 +1,99 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Manrope", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Light theme (default) */
+  --color-light-bg: #F6F5F1;
+  --color-light-secondary: #ECEBE6;
+  --color-light-card: #FFFFFF;
+  --color-light-text: #191919;
+  --color-light-muted: #686868;
+  --color-light-subtle: #8A8A86;
+  --color-light-border: #E5E3DD;
+
+  /* Dark theme */
+  --color-dark-bg: #0D0E0F;
+  --color-dark-secondary: #151617;
+  --color-dark-card: #1B1C1E;
+  --color-dark-elevated: #222325;
+  --color-dark-text: #F5F5F3;
+  --color-dark-muted: #A5A5A3;
+  --color-dark-subtle: #777875;
+  --color-dark-border: #303133;
+
+  --color-accent: #191919;
+  --color-accent-hover: #2E2F31;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    overflow-x: hidden;
+  }
+
+  :focus-visible {
+    outline: 2px solid #8A8A86;
+    outline-offset: 2px;
+  }
+
+  /* Hide scrollbar utility for horizontal chip rows on mobile */
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer utilities {
+  /* Small uppercase metadata label — the only place uppercase is used */
+  .meta-label {
+    font-size: 12px;
+    line-height: 1.4;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #8A8A86;
+  }
+
+  .dark .meta-label {
+    color: #777875;
+  }
+
+  /* Safe-area support for the mobile bottom navigation */
+  .safe-bottom {
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  }
+
+  .pb-mobile-nav {
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  }
+
+  @media (min-width: 768px) {
+    .pb-mobile-nav {
+      padding-bottom: 2rem;
+    }
+  }
+}

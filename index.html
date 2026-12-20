@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en" class="scroll-smooth">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#F7F6F2" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    // Apply the saved color mode before first paint to avoid a white flash.
+    (function () {
+      try {
+        var t = localStorage.getItem('clevonext-theme');
+        if (t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.classList.add('dark');
+          document.documentElement.style.colorScheme = 'dark';
+        }
+      } catch (e) {}
+    })();
+  </script>
+
+  <title>M. Arsyil Afif Madani — CLEVONEXT | Software Developer</title>
+  <meta name="description"
+    content="Portofolio pribadi M. Arsyil Afif Madani (CLEVONEXT) — Software Developer yang membangun produk digital modern, platform web, aplikasi, dan inovasi IoT. Website resmi & aplikasi web interaktif." />
+  <meta name="keywords"
+    content="M. Arsyil Afif Madani, CLEVONEXT, software developer, portofolio, web developer, React, Laravel, IoT, Indonesia" />
+  <meta name="author" content="M. Arsyil Afif Madani" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <meta name="googlebot" content="index, follow" />
+  <meta name="application-name" content="CLEVONEXT" />
+  <meta name="apple-mobile-web-app-title" content="CLEVONEXT" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="format-detection" content="telephone=no" />
+  <link rel="canonical" href="https://clevonext.dev/" />
+
+  <!-- Open Graph / social sharing -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="CLEVONEXT" />
+  <meta property="og:locale" content="id_ID" />
+  <meta property="og:locale:alternate" content="en_US" />
+  <meta property="og:url" content="https://clevonext.dev/" />
+  <meta property="og:title" content="M. Arsyil Afif Madani — CLEVONEXT | Software Developer" />
+  <meta property="og:description"
+    content="Software developer yang membangun produk digital modern, platform web, aplikasi, dan inovasi IoT — dari ide menjadi pengalaman bermakna." />
+  <meta property="og:image" content="https://clevonext.dev/favicon.svg" />
+  <meta property="og:image:alt" content="CLEVONEXT — Portofolio M. Arsyil Afif Madani" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="M. Arsyil Afif Madani — CLEVONEXT" />
+  <meta name="twitter:description"
+    content="Portofolio pribadi Software Developer & Founder CLEVONEXT — membangun produk digital modern dan inovasi teknologi." />
+  <meta name="twitter:image" content="https://clevonext.dev/favicon.svg" />
+
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="apple-touch-icon" href="/favicon.svg" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet" />
+
+  <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Person",
+        "name": "M. Arsyil Afif Madani",
+        "alternateName": "CLEVONEXT",
+        "jobTitle": "Software Developer",
+        "description": "Software Developer, Technology Enthusiast, and Founder of CLEVONEXT.",
+        "url": "https://clevonext.dev/",
+        "email": "mailto:hello@clevonext.dev",
+        "knowsAbout": [
+          "Software Engineering",
+          "Web Development",
+          "UI/UX Design",
+          "IoT",
+          "Digital Product Development"
+        ],
+        "worksFor": {
+          "@type": "Organization",
+          "name": "CLEVONEXT",
+          "url": "https://clevonext.dev/"
+        }
+      }
+    </script>
+</head>
+
+<body class="bg-[#F7F6F2] text-[#191919] antialiased selection:bg-[#191919] selection:text-[#F7F7F5]">
+  <div id="root"></div>
+  <noscript>
+    <div style="padding: 24px; font-family: system-ui, sans-serif">
+      <h1>M. Arsyil Afif Madani — CLEVONEXT</h1>
+      <p>
+        Software Developer yang membangun produk digital modern, platform web, aplikasi, dan
+        inovasi IoT. Aktifkan JavaScript untuk pengalaman penuh.
+      </p>
+    </div>
+  </noscript>
+  <script type="module" src="/src/main.tsx"></script>
+</body>
+
+</html>

@@ -1,0 +1,1172 @@
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import {
+  Activity,
+  ArrowLeft,
+  Eye,
+  EyeOff,
+  FolderKanban,
+  LayoutDashboard,
+  Loader2,
+  LockKeyhole,
+  LogOut,
+  Mail,
+  Menu,
+  MousePointerClick,
+  Plus,
+  Save,
+  Settings,
+  Trash2,
+  Users,
+  X,
+} from 'lucide-react';
+import type { Session } from '@supabase/supabase-js';
+import type { ProjectItem, ProjectSlide } from '../data/portfolio';
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
+
+interface VisitorRow {
+  id: string;
+  path: string;
+  lang: string;
+  visited_at: string;
+  user_agent?: string;
+}
+
+interface MessageRow {
+  id: string;
+  name: string;
+  email: string;
+  message: string;
+  created_at: string;
+}
+
+interface AdminModalProps {
+  open: boolean;
+  onClose: () => void;
+  projects: ProjectItem[];
+  onSaveProject: (updated: ProjectItem) => void;
+  onCreateProject: (created: ProjectItem) => void;
+  onDeleteProject: (slug: string) => void;
+  localSessionViews: number;
+}
+
+type AdminTab = 'overview' | 'visitors' | 'messages' | 'projects' | 'settings';
+
+const FONT = 'font-sans';
+
+const INPUT =
+  'mt-1.5 w-full rounded-xl border border-[#303133] bg-[#151617] px-3.5 py-2.5 text-sm text-[#F5F5F3] placeholder:text-[#777875] focus:border-[#F5F5F3] focus:outline-none';
+
+const CARD =
+  'rounded-2xl border border-[#303133] bg-[#151617] p-4';
+
+function formatDate(iso: string) {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString();
+}
+
+export function AdminModal({
+  open,
+  onClose,
+  projects,
+  onSaveProject,
+  onCreateProject,
+  onDeleteProject,
+  localSessionViews,
+}: AdminModalProps) {
+  const [session, setSession] = useState<Session | null>(null);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [authError, setAuthError] = useState('');
+  const [authLoading, setAuthLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const authErrorRef = useRef<HTMLParagraphElement>(null);
+
+  useEffect(() => {
+    if (authError) authErrorRef.current?.focus();
+  }, [authError]);
+
+  const [tab, setTab] = useState<AdminTab>('overview');
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [visitors, setVisitors] = useState<VisitorRow[]>([]);
+  const [totalVisitors, setTotalVisitors] = useState<number>(0);
+  const [messages, setMessages] = useState<MessageRow[]>([]);
+  const [messagesError, setMessagesError] = useState('');
+
+  const [selectedSlug, setSelectedSlug] = useState(projects[0]?.slug ?? '');
+  const [draft, setDraft] = useState<ProjectItem | null>(projects[0] ?? null);
+  const [isCreating, setIsCreating] = useState(false);
+  const [stackInput, setStackInput] = useState('');
+  const [saveMessage, setSaveMessage] = useState('');
+  const [saveError, setSaveError] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const [availabilityText, setAvailabilityText] = useState('Open for Collaboration');
+
+  useEffect(() => {
+    if (!supabase) return;
+    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, nextSession) => setSession(nextSession));
+    return () => subscription.unsubscribe();
+  }, []);
+
+  // Load analytics whenever the panel opens while signed in
+  useEffect(() => {
+    if (!open || !session || !supabase) return;
+    supabase
+      .from('portfolio_visitors')
+      .select('id, path, lang, visited_at, user_agent', { count: 'exact' })
+      .order('visited_at', { ascending: false })
+      .limit(100)
+      .then(({ data, count, error }) => {
+        if (error) return;
+        setVisitors(data ?? []);
+        setTotalVisitors(count ?? data?.length ?? 0);
+      });
+
+    supabase
+      .from('portfolio_messages')
+      .select('id, name, email, message, created_at')
+      .order('created_at', { ascending: false })
+      .limit(50)
+      .then(({ data, error }) => {
+        if (error) {
+          setMessagesError(error.message);
+          return;
+        }
+        setMessagesError('');
+        setMessages(data ?? []);
+      });
+  }, [open, session]);
+
+  useEffect(() => {
+    if (isCreating) return;
+    const found = projects.find((p) => p.slug === selectedSlug) ?? projects[0] ?? null;
+    setDraft(found ? { ...found, slides: found.slides ? [...found.slides] : [] } : null);
+    setStackInput(found ? found.stack.join(', ') : '');
+    setSaveMessage('');
+    setSaveError('');
+  }, [selectedSlug, projects, open, isCreating]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (drawerOpen) setDrawerOpen(false);
+        else onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose, drawerOpen]);
+
+  const todayPrefix = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const todayVisitors = visitors.filter((v) => v.visited_at?.startsWith(todayPrefix)).length;
+  const uniquePaths = new Set(visitors.map((v) => v.path || '/')).size;
+  const langBreakdown = useMemo(() => {
+    const counts: Record<string, number> = {};
+    visitors.forEach((v) => {
+      const key = (v.lang || 'en').toUpperCase();
+      counts[key] = (counts[key] ?? 0) + 1;
+    });
+    return Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  }, [visitors]);
+
+  const handleLogin = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!supabase) return;
+    setAuthLoading(true);
+    setAuthError('');
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    setAuthLoading(false);
+    if (error) {
+      setAuthError(error.message);
+    } else {
+      setPassword('');
+      setShowPassword(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    if (!supabase) return;
+    await supabase.auth.signOut();
+  };
+
+  const startNewProject = () => {
+    const newSlug = `project-${Date.now()}`;
+    setIsCreating(true);
+    const blank: ProjectItem = {
+      slug: newSlug,
+      title: 'New Project',
+      category: 'Web & App',
+      year: String(new Date().getFullYear()),
+      role: 'Developer',
+      summary: '',
+      overview: '',
+      challenges: '',
+      contribution: '',
+      stack: ['React'],
+      mode: 'website',
+      aspect: 'landscape',
+      imageAlt: 'Project preview',
+      slides: [],
+    };
+    setDraft(blank);
+    setStackInput('React');
+    setSaveMessage('');
+    setSaveError('');
+  };
+
+  const updateSlide = (index: number, patch: Partial<ProjectSlide>) => {
+    if (!draft) return;
+    const nextSlides = [...(draft.slides ?? [])];
+    nextSlides[index] = { ...nextSlides[index], ...patch };
+    setDraft({ ...draft, slides: nextSlides });
+  };
+
+  const addSlide = () => {
+    if (!draft) return;
+    const nextSlides = [
+      ...(draft.slides ?? []),
+      { imageUrl: '', label: 'New Slide', description: '' },
+    ];
+    setDraft({ ...draft, slides: nextSlides });
+  };
+
+  const removeSlide = (index: number) => {
+    if (!draft) return;
+    const nextSlides = (draft.slides ?? []).filter((_, idx) => idx !== index);
+    setDraft({ ...draft, slides: nextSlides });
+  };
+
+  const handleSave = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!draft || !supabase) return;
+    setSaving(true);
+    setSaveMessage('');
+    setSaveError('');
+
+    const normalized: ProjectItem = {
+      ...draft,
+      stack: stackInput
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean),
+    };
+
+    const { error } = await supabase.from('portfolio_projects').upsert(
+      {
+        slug: normalized.slug,
+        title: normalized.title,
+        category: normalized.category,
+        year: normalized.year,
+        role: normalized.role,
+        summary: normalized.summary,
+        overview: normalized.overview,
+        challenges: normalized.challenges,
+        contribution: normalized.contribution,
+        stack: normalized.stack,
+        mode: normalized.mode,
+        live_url: normalized.liveUrl ?? '',
+        app_url: normalized.appUrl ?? '',
+        repo_url: normalized.repoUrl ?? '',
+        image_src: normalized.imageSrc ?? '',
+        slides: normalized.slides ?? [],
+      },
+      { onConflict: 'slug' }
+    );
+
+    setSaving(false);
+    if (error) {
+      setSaveError(`Supabase error: ${error.message}`);
+      return;
+    }
+
+    if (isCreating) {
+      onCreateProject(normalized);
+      setIsCreating(false);
+      setSelectedSlug(normalized.slug);
+    } else {
+      onSaveProject(normalized);
+    }
+    setSaveMessage('Saved to Supabase successfully.');
+  };
+
+  const handleDelete = async () => {
+    if (!draft || !supabase || isCreating) return;
+    setSaving(true);
+    const { error } = await supabase.from('portfolio_projects').delete().eq('slug', draft.slug);
+    setSaving(false);
+    if (error) {
+      setSaveError(`Delete error: ${error.message}`);
+      return;
+    }
+    onDeleteProject(draft.slug);
+    const remaining = projects.filter((p) => p.slug !== draft.slug);
+    if (remaining[0]) setSelectedSlug(remaining[0].slug);
+    setSaveMessage('Project removed.');
+  };
+
+  const handleDeleteMessage = async (id: string) => {
+    if (!supabase) return;
+    const { error } = await supabase.from('portfolio_messages').delete().eq('id', id);
+    if (!error) setMessages((prev) => prev.filter((m) => m.id !== id));
+  };
+
+  const tabs: { id: AdminTab; label: string; icon: typeof Activity; count?: number }[] = [
+    { id: 'overview', label: 'Dashboard', icon: LayoutDashboard },
+    { id: 'visitors', label: 'Pengunjung', icon: Users, count: totalVisitors },
+    { id: 'messages', label: 'Pesan', icon: Mail, count: messages.length },
+    { id: 'projects', label: 'Proyek', icon: FolderKanban, count: projects.length },
+    { id: 'settings', label: 'Pengaturan', icon: Settings },
+  ];
+
+  const activeTab = tabs.find((t) => t.id === tab) ?? tabs[0];
+
+  const selectTab = (next: AdminTab) => {
+    setTab(next);
+    setDrawerOpen(false);
+  };
+
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          className={`fixed inset-0 z-50 flex bg-[#0D0E0F] text-[#F5F5F3] ${FONT}`}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="admin-panel-title"
+        >
+          {/* Sidebar (desktop) */}
+          {session && (
+            <aside className="hidden w-60 shrink-0 flex-col border-r border-[#303133] bg-[#151617] lg:flex">
+              <div className="flex items-center gap-2 px-5 py-5">
+                <span className="text-sm font-semibold tracking-[-0.01em]">CLEVONEXT Admin</span>
+              </div>
+
+              <nav aria-label="Admin sections" className="flex-1 space-y-1 px-3">
+                {tabs.map((item) => {
+                  const Icon = item.icon;
+                  const active = tab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => selectTab(item.id)}
+                      aria-current={active ? 'page' : undefined}
+                      className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${active
+                          ? 'bg-[#222325] text-[#F5F5F3]'
+                          : 'text-[#A5A5A3] hover:bg-[#1B1C1E] hover:text-[#F5F5F3]'
+                        }`}
+                    >
+                      <Icon className="h-4 w-4" aria-hidden="true" />
+                      <span className="flex-1 text-left">{item.label}</span>
+                      {item.count !== undefined && (
+                        <span className="text-xs text-[#777875]">{item.count}</span>
+                      )}
+                    </button>
+                  );
+                })}
+              </nav>
+
+              <div className="space-y-2 border-t border-[#303133] p-3">
+                <p className="truncate px-2 text-xs text-[#777875]">{session.user.email}</p>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-[#A5A5A3] transition-colors hover:bg-[#1B1C1E] hover:text-[#F5F5F3]"
+                >
+                  <LogOut className="h-4 w-4" aria-hidden="true" />
+                  Sign Out
+                </button>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-[#A5A5A3] transition-colors hover:bg-[#1B1C1E] hover:text-[#F5F5F3]"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                  Tutup / Lihat Situs
+                </button>
+              </div>
+            </aside>
+          )}
+
+          {/* Mobile drawer */}
+          <AnimatePresence>
+            {drawerOpen && session && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="fixed inset-0 z-10 bg-black/60 lg:hidden"
+                onClick={() => setDrawerOpen(false)}
+              >
+                <motion.aside
+                  initial={{ x: -280 }}
+                  animate={{ x: 0 }}
+                  exit={{ x: -280 }}
+                  transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+                  onClick={(e) => e.stopPropagation()}
+                  className="flex h-full w-64 flex-col border-r border-[#303133] bg-[#151617]"
+                >
+                  <div className="flex items-center justify-between px-5 py-5">
+                    <span className="text-sm font-semibold">CLEVONEXT Admin</span>
+                    <button
+                      type="button"
+                      onClick={() => setDrawerOpen(false)}
+                      aria-label="Close navigation"
+                      className="rounded-lg p-1.5 text-[#A5A5A3] hover:text-[#F5F5F3]"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                  <nav aria-label="Admin sections" className="flex-1 space-y-1 px-3">
+                    {tabs.map((item) => {
+                      const Icon = item.icon;
+                      const active = tab === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => selectTab(item.id)}
+                          className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${active
+                              ? 'bg-[#222325] text-[#F5F5F3]'
+                              : 'text-[#A5A5A3] hover:bg-[#1B1C1E] hover:text-[#F5F5F3]'
+                            }`}
+                        >
+                          <Icon className="h-4 w-4" aria-hidden="true" />
+                          {item.label}
+                        </button>
+                      );
+                    })}
+                  </nav>
+                  <div className="space-y-2 border-t border-[#303133] p-3">
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-[#A5A5A3] hover:text-[#F5F5F3]"
+                    >
+                      <LogOut className="h-4 w-4" aria-hidden="true" />
+                      Sign Out
+                    </button>
+                  </div>
+                </motion.aside>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Main area */}
+          <div className="flex min-w-0 flex-1 flex-col">
+            {!session && (
+              <header className="flex items-center justify-between gap-3 border-b border-[#303133] bg-[#151617] px-4 py-3 sm:px-6">
+                <div className="flex min-w-0 items-center gap-2">
+                    <span className="text-sm font-semibold tracking-[-0.01em]">CLEVONEXT Admin</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Close admin panel"
+                  className="rounded-full border border-[#303133] p-2 text-[#A5A5A3] hover:border-[#F5F5F3] hover:text-[#F5F5F3]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </header>
+            )}
+
+            {/* Top bar (dashboard only) */}
+            {session && (
+            <header className="flex items-center justify-between gap-3 border-b border-[#303133] bg-[#151617] px-4 py-3 sm:px-6">
+              <div className="flex min-w-0 items-center gap-3">
+                {session && (
+                  <button
+                    type="button"
+                    onClick={() => setDrawerOpen(true)}
+                    aria-label="Open admin navigation"
+                    className="rounded-lg border border-[#303133] p-2 text-[#A5A5A3] hover:text-[#F5F5F3] lg:hidden"
+                  >
+                    <Menu className="h-4 w-4" />
+                  </button>
+                )}
+                <div className="min-w-0">
+                  <h2 id="admin-panel-title" className="truncate text-base font-semibold sm:text-lg">
+                    {session ? activeTab.label : 'Admin Panel'}
+                  </h2>
+                  <p className="hidden text-xs text-[#777875] sm:block">
+                    Kelola konten portofolio CLEVONEXT
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex shrink-0 items-center gap-2">
+                {session && (
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#303133] px-3.5 py-1.5 text-xs font-medium text-[#F5F5F3] hover:border-[#F5F5F3] lg:hidden"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    Sign Out
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Close admin panel"
+                  className="rounded-full border border-[#303133] p-2 text-[#A5A5A3] hover:border-[#F5F5F3] hover:text-[#F5F5F3]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </header>
+            )}
+
+            <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+              <div className="mx-auto w-full max-w-4xl">
+                {!isSupabaseConfigured ? (
+                  <div className="mx-auto mt-6 max-w-md rounded-2xl border border-[#303133] bg-[#151617] p-6 text-sm text-[#A5A5A3]">
+                    <p id="admin-panel-title" className="font-medium text-[#F5F5F3]">
+                      Supabase belum dikonfigurasi.
+                    </p>
+                    <p className="mt-2 leading-relaxed">
+                      Salin <code className="text-[#F5F5F3]">.env.example</code> menjadi{' '}
+                      <code className="text-[#F5F5F3]">.env</code> lalu isi{' '}
+                      <code className="text-[#F5F5F3]">VITE_SUPABASE_URL</code> dan{' '}
+                      <code className="text-[#F5F5F3]">VITE_SUPABASE_ANON_KEY</code>. Jalankan{' '}
+                      <code className="text-[#F5F5F3]">supabase/schema.sql</code> lalu buat user
+                      admin di Authentication untuk mengaktifkan login, manajemen proyek, pesan,
+                      dan pelacakan pengunjung.
+                    </p>
+                  </div>
+                ) : !session ? (
+                  <div className="flex items-center justify-center py-6 sm:py-12">
+                    <motion.form
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                      onSubmit={handleLogin}
+                      className="w-full max-w-sm rounded-2xl border border-[#303133] bg-[#151617] p-6 sm:p-8"
+                    >
+                      <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#303133] bg-[#1B1C1E] text-[#F5F5F3]">
+                        <LockKeyhole className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                      <h3 id="admin-panel-title" className="mt-4 text-xl font-semibold tracking-[-0.01em]">
+                        Admin Login
+                      </h3>
+                      <p className="mt-1 text-sm leading-relaxed text-[#A5A5A3]">
+                        Masuk dengan akun admin untuk mengelola konten portofolio.
+                      </p>
+
+                      <div className="mt-6 space-y-4">
+                        <div>
+                          <label
+                            htmlFor="admin-email"
+                            className="block text-xs font-medium text-[#A5A5A3]"
+                          >
+                            Email
+                          </label>
+                          <input
+                            id="admin-email"
+                            type="email"
+                            required
+                            autoComplete="username"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            placeholder="admin@domain.com"
+                            className={INPUT}
+                          />
+                        </div>
+
+                        <div>
+                          <label
+                            htmlFor="admin-password"
+                            className="block text-xs font-medium text-[#A5A5A3]"
+                          >
+                            Password
+                          </label>
+                          <div className="relative">
+                            <input
+                              id="admin-password"
+                              type={showPassword ? 'text' : 'password'}
+                              required
+                              autoComplete="current-password"
+                              value={password}
+                              onChange={(e) => setPassword(e.target.value)}
+                              placeholder="••••••••"
+                              className={`${INPUT} pr-11`}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowPassword((v) => !v)}
+                              aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
+                              className="absolute top-1/2 right-2 mt-[3px] -translate-y-1/2 rounded-lg p-2 text-[#777875] hover:text-[#F5F5F3]"
+                            >
+                              {showPassword ? (
+                                <EyeOff className="h-4 w-4" />
+                              ) : (
+                                <Eye className="h-4 w-4" />
+                              )}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      {authError && (
+                        <p
+                          ref={authErrorRef}
+                          tabIndex={-1}
+                          role="alert"
+                          className="mt-4 rounded-xl border border-red-400/30 bg-red-400/10 px-3 py-2.5 text-xs leading-relaxed text-red-300 outline-none"
+                        >
+                          {authError}
+                        </p>
+                      )}
+
+                      <button
+                        type="submit"
+                        disabled={authLoading}
+                        className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#F5F5F3] px-4 py-2.5 text-sm font-semibold text-[#0D0E0F] transition-colors hover:bg-[#D9D9D6] disabled:opacity-60"
+                      >
+                        {authLoading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                        {authLoading ? 'Memverifikasi...' : 'Sign In'}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={onClose}
+                        className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-full px-4 py-2 text-xs font-medium text-[#A5A5A3] transition-colors hover:text-[#F5F5F3]"
+                      >
+                        <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                        Kembali ke situs
+                      </button>
+                    </motion.form>
+                  </div>
+                ) : (
+                  <div>
+                    {/* Dashboard overview */}
+                    {tab === 'overview' && (
+                      <div className="space-y-6">
+                        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+                          {[
+                            { label: 'Total Pengunjung', value: totalVisitors, icon: Users },
+                            { label: 'Masuk Hari Ini', value: todayVisitors, icon: Eye },
+                            { label: 'Sesi Browser Ini', value: localSessionViews, icon: Activity },
+                            { label: 'Halaman Dilihat', value: uniquePaths, icon: MousePointerClick },
+                          ].map((stat) => {
+                            const Icon = stat.icon;
+                            return (
+                              <div key={stat.label} className={CARD}>
+                                <div className="flex items-center justify-between text-xs text-[#A5A5A3]">
+                                  <span>{stat.label}</span>
+                                  <Icon className="h-4 w-4 text-[#777875]" />
+                                </div>
+                                <p className="mt-2 text-2xl font-semibold">
+                                  {stat.value}
+                                </p>
+                              </div>
+                            );
+                          })}
+                        </div>
+
+                        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                          <div className={CARD}>
+                            <h3 className="text-sm font-semibold">Pengunjung per Bahasa</h3>
+                            {langBreakdown.length === 0 ? (
+                              <p className="mt-3 text-xs text-[#A5A5A3]">
+                                Belum ada data pengunjung.
+                              </p>
+                            ) : (
+                              <ul className="mt-4 space-y-3">
+                                {langBreakdown.map(([code, count]) => {
+                                  const pct = visitors.length
+                                    ? Math.round((count / visitors.length) * 100)
+                                    : 0;
+                                  return (
+                                    <li key={code} className="text-xs">
+                                      <div className="flex justify-between text-[#D4D4D2]">
+                                        <span className="font-medium">{code}</span>
+                                        <span>
+                                          {count} · {pct}%
+                                        </span>
+                                      </div>
+                                      <div className="mt-1.5 h-1.5 w-full rounded-full bg-[#222325]">
+                                        <div
+                                          className="h-full rounded-full bg-[#F5F5F3]"
+                                          style={{ width: `${pct}%` }}
+                                        />
+                                      </div>
+                                    </li>
+                                  );
+                                })}
+                              </ul>
+                            )}
+                          </div>
+
+                          <div className={CARD}>
+                            <h3 className="text-sm font-semibold">Aktivitas Terbaru</h3>
+                            {visitors.length === 0 ? (
+                              <p className="mt-3 text-xs text-[#A5A5A3]">
+                                Belum ada aktivitas tercatat.
+                              </p>
+                            ) : (
+                              <ul className="mt-4 space-y-2.5">
+                                {visitors.slice(0, 5).map((v) => (
+                                  <li
+                                    key={v.id}
+                                    className="flex items-center justify-between gap-2 text-xs"
+                                  >
+                                    <span className="truncate text-[#F5F5F3]">{v.path || '/'}</span>
+                                    <span className="shrink-0 text-[#777875]">
+                                      {v.lang?.toUpperCase() || 'EN'} · {formatDate(v.visited_at)}
+                                    </span>
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            onClick={() => selectTab('projects')}
+                            className="rounded-full bg-[#F5F5F3] px-4 py-2 text-xs font-semibold text-[#0D0E0F] hover:bg-[#D9D9D6]"
+                          >
+                            Kelola Proyek
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => selectTab('messages')}
+                            className="rounded-full border border-[#303133] px-4 py-2 text-xs font-medium text-[#F5F5F3] hover:border-[#F5F5F3]"
+                          >
+                            Lihat Pesan
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Visitors */}
+                    {tab === 'visitors' && (
+                      <div className="space-y-4">
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+                          <div className={CARD}>
+                            <div className="flex items-center justify-between text-xs text-[#A5A5A3]">
+                              <span>Total Pengunjung</span>
+                              <Users className="h-4 w-4 text-[#777875]" />
+                            </div>
+                            <p className="mt-2 text-2xl font-semibold">{totalVisitors}</p>
+                          </div>
+                          <div className={CARD}>
+                            <div className="flex items-center justify-between text-xs text-[#A5A5A3]">
+                              <span>Masuk Hari Ini</span>
+                              <Eye className="h-4 w-4 text-[#777875]" />
+                            </div>
+                            <p className="mt-2 text-2xl font-semibold">{todayVisitors}</p>
+                          </div>
+                          <div className={CARD}>
+                            <div className="flex items-center justify-between text-xs text-[#A5A5A3]">
+                              <span>Halaman Dilihat</span>
+                              <MousePointerClick className="h-4 w-4 text-[#777875]" />
+                            </div>
+                            <p className="mt-2 text-2xl font-semibold">{uniquePaths}</p>
+                          </div>
+                        </div>
+
+                        <div className={CARD}>
+                          <h3 className="text-sm font-semibold">Log Pengunjung Terbaru</h3>
+                          {visitors.length === 0 ? (
+                            <p className="mt-3 text-xs text-[#A5A5A3]">
+                              Belum ada data di tabel{' '}
+                              <code className="text-[#F5F5F3]">portfolio_visitors</code>.
+                            </p>
+                          ) : (
+                            <div className="mt-2 max-h-[50vh] divide-y divide-[#303133] overflow-y-auto">
+                              {visitors.map((v) => (
+                                <div
+                                  key={v.id}
+                                  className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs"
+                                >
+                                  <span className="text-[#F5F5F3]">{v.path || '/'}</span>
+                                  <span className="text-[#A5A5A3]">
+                                    {v.lang?.toUpperCase() || 'EN'} · {formatDate(v.visited_at)}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Messages */}
+                    {tab === 'messages' && (
+                      <div className={CARD}>
+                        <h3 className="text-sm font-semibold">Pesan Masuk</h3>
+                        {messagesError ? (
+                          <p className="mt-3 text-xs text-[#A5A5A3]">
+                            Tabel <code className="text-[#F5F5F3]">portfolio_messages</code> belum
+                            tersedia atau akses ditolak: {messagesError}
+                          </p>
+                        ) : messages.length === 0 ? (
+                          <p className="mt-3 text-xs text-[#A5A5A3]">
+                            Belum ada pesan. Formulir kontak akan menyimpan pesan ke tabel{' '}
+                            <code className="text-[#F5F5F3]">portfolio_messages</code> saat
+                            Supabase aktif.
+                          </p>
+                        ) : (
+                          <ul className="mt-2 divide-y divide-[#303133]">
+                            {messages.map((m) => (
+                              <li key={m.id} className="py-3 text-xs">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <span className="font-medium text-[#F5F5F3]">
+                                    {m.name} <span className="text-[#A5A5A3]">· {m.email}</span>
+                                  </span>
+                                  <span className="flex items-center gap-3 text-[#A5A5A3]">
+                                    {formatDate(m.created_at)}
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeleteMessage(m.id)}
+                                      aria-label="Hapus pesan"
+                                      className="text-[#A5A5A3] hover:text-red-400"
+                                    >
+                                      <Trash2 className="h-3.5 w-3.5" />
+                                    </button>
+                                  </span>
+                                </div>
+                                <p className="mt-1.5 leading-relaxed text-[#D4D4D2]">{m.message}</p>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Projects */}
+                    {tab === 'projects' && draft && (
+                      <form onSubmit={handleSave} className="space-y-5">
+                        <div className="flex flex-wrap items-end justify-between gap-3">
+                          <div className="min-w-[200px] flex-1">
+                            <label
+                              htmlFor="admin-project-select"
+                              className="block text-xs font-medium text-[#A5A5A3]"
+                            >
+                              Pilih Proyek
+                            </label>
+                            <select
+                              id="admin-project-select"
+                              value={isCreating ? '' : selectedSlug}
+                              onChange={(e) => {
+                                setIsCreating(false);
+                                setSelectedSlug(e.target.value);
+                              }}
+                              className={INPUT}
+                            >
+                              {projects.map((p) => (
+                                <option key={p.slug} value={p.slug}>
+                                  {p.title}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={startNewProject}
+                            className="inline-flex items-center gap-1.5 rounded-full border border-[#303133] px-4 py-2.5 text-xs font-medium text-[#F5F5F3] hover:border-[#F5F5F3]"
+                          >
+                            <Plus className="h-3.5 w-3.5" />
+                            Tambah Proyek
+                          </button>
+                        </div>
+
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                          <div>
+                            <label className="block text-xs font-medium text-[#A5A5A3]">
+                              Judul Proyek
+                            </label>
+                            <input
+                              type="text"
+                              required
+                              value={draft.title}
+                              onChange={(e) => setDraft({ ...draft, title: e.target.value })}
+                              className={INPUT}
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-medium text-[#A5A5A3]">
+                              Kategori
+                            </label>
+                            <input
+                              type="text"
+                              value={draft.category}
+                              onChange={(e) => setDraft({ ...draft, category: e.target.value })}
+                              className={INPUT}
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <span className="block text-xs font-medium text-[#A5A5A3]">
+                            Tipe Proyek (Website / Aplikasi / Galeri Foto)
+                          </span>
+                          <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                            {(
+                              [
+                                { id: 'website', label: 'Website' },
+                                { id: 'app', label: 'Aplikasi' },
+                                { id: 'gallery', label: 'Galeri Foto' },
+                              ] as const
+                            ).map((opt) => (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                onClick={() => setDraft({ ...draft, mode: opt.id })}
+                                className={`rounded-xl border px-3 py-2.5 text-center text-xs font-medium transition-colors ${draft.mode === opt.id
+                                    ? 'border-[#F5F5F3] bg-[#F5F5F3] text-[#0D0E0F]'
+                                    : 'border-[#303133] text-[#A5A5A3] hover:text-[#F5F5F3]'
+                                  }`}
+                              >
+                                {opt.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-medium text-[#A5A5A3]">
+                            Ringkasan Singkat
+                          </label>
+                          <textarea
+                            rows={2}
+                            value={draft.summary}
+                            onChange={(e) => setDraft({ ...draft, summary: e.target.value })}
+                            className={INPUT}
+                          />
+                        </div>
+
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                          <div>
+                            <label className="block text-xs font-medium text-[#A5A5A3]">
+                              Tech Stack (pisahkan dengan koma)
+                            </label>
+                            <input
+                              type="text"
+                              value={stackInput}
+                              onChange={(e) => setStackInput(e.target.value)}
+                              className={INPUT}
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-medium text-[#A5A5A3]">
+                              Tahun
+                            </label>
+                            <input
+                              type="text"
+                              value={draft.year}
+                              onChange={(e) => setDraft({ ...draft, year: e.target.value })}
+                              className={INPUT}
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-medium text-[#A5A5A3]">
+                            Peran / Role
+                          </label>
+                          <input
+                            type="text"
+                            value={draft.role}
+                            onChange={(e) => setDraft({ ...draft, role: e.target.value })}
+                            className={INPUT}
+                          />
+                        </div>
+
+                        {draft.mode !== 'gallery' ? (
+                          <div className="space-y-3 rounded-2xl border border-[#303133] bg-[#151617] p-4">
+                            {draft.mode === 'website' ? (
+                              <div>
+                                <label className="block text-xs text-[#A5A5A3]">URL Website</label>
+                                <input
+                                  type="url"
+                                  value={draft.liveUrl ?? ''}
+                                  onChange={(e) => setDraft({ ...draft, liveUrl: e.target.value })}
+                                  placeholder="https://..."
+                                  className={INPUT}
+                                />
+                              </div>
+                            ) : (
+                              <div>
+                                <label className="block text-xs text-[#A5A5A3]">
+                                  URL Aplikasi (APK / Store / Demo)
+                                </label>
+                                <input
+                                  type="url"
+                                  value={draft.appUrl ?? ''}
+                                  onChange={(e) => setDraft({ ...draft, appUrl: e.target.value })}
+                                  placeholder="https://..."
+                                  className={INPUT}
+                                />
+                              </div>
+                            )}
+                            <div>
+                              <label className="block text-xs text-[#A5A5A3]">URL Repository</label>
+                              <input
+                                type="url"
+                                value={draft.repoUrl ?? ''}
+                                onChange={(e) => setDraft({ ...draft, repoUrl: e.target.value })}
+                                placeholder="https://github.com/..."
+                                className={INPUT}
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-xs text-[#A5A5A3]">
+                                URL Gambar Sampul
+                              </label>
+                              <input
+                                type="url"
+                                value={draft.imageSrc ?? ''}
+                                onChange={(e) => setDraft({ ...draft, imageSrc: e.target.value })}
+                                placeholder="https://..."
+                                className={INPUT}
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-xs text-[#A5A5A3]">
+                                Deskripsi Gambar (Alt)
+                              </label>
+                              <input
+                                type="text"
+                                value={draft.imageAlt}
+                                onChange={(e) => setDraft({ ...draft, imageAlt: e.target.value })}
+                                className={INPUT}
+                              />
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="space-y-3 rounded-2xl border border-[#303133] bg-[#151617] p-4">
+                            <div className="flex items-center justify-between gap-3">
+                              <span className="text-xs font-medium text-[#F5F5F3]">
+                                Slide Galeri (per gambar beda deskripsi)
+                              </span>
+                              <button
+                                type="button"
+                                onClick={addSlide}
+                                className="inline-flex items-center gap-1 rounded-full border border-[#303133] px-3 py-1.5 text-xs text-[#F5F5F3] hover:border-[#F5F5F3]"
+                              >
+                                <Plus className="h-3.5 w-3.5" />
+                                Tambah Slide
+                              </button>
+                            </div>
+
+                            {(draft.slides ?? []).map((slide, idx) => (
+                              <div
+                                key={idx}
+                                className="space-y-2.5 rounded-xl border border-[#303133] bg-[#1B1C1E] p-3"
+                              >
+                                <div className="flex items-center gap-2">
+                                  <input
+                                    type="text"
+                                    value={slide.label}
+                                    onChange={(e) => updateSlide(idx, { label: e.target.value })}
+                                    placeholder="Judul Slide"
+                                    className={`${INPUT} mt-0`}
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() => removeSlide(idx)}
+                                    aria-label="Remove slide"
+                                    className="rounded-lg border border-[#303133] p-2 text-[#A5A5A3] hover:text-red-400"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
+                                <input
+                                  type="url"
+                                  value={slide.imageUrl}
+                                  onChange={(e) => updateSlide(idx, { imageUrl: e.target.value })}
+                                  placeholder="URL Gambar Slide"
+                                  className={`${INPUT} mt-0`}
+                                />
+                                <textarea
+                                  rows={2}
+                                  value={slide.description}
+                                  onChange={(e) =>
+                                    updateSlide(idx, { description: e.target.value })
+                                  }
+                                  placeholder="Deskripsi khusus untuk slide ini..."
+                                  className={`${INPUT} mt-0`}
+                                />
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        {saveError && <p className="text-xs text-red-400">{saveError}</p>}
+                        {saveMessage && <p className="text-xs text-[#F5F5F3]">{saveMessage}</p>}
+
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          {!isCreating && (
+                            <button
+                              type="button"
+                              onClick={handleDelete}
+                              disabled={saving}
+                              className="inline-flex items-center gap-1.5 rounded-full border border-[#303133] px-4 py-2.5 text-xs font-medium text-red-400 hover:border-red-400"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                              Hapus Proyek
+                            </button>
+                          )}
+                          <button
+                            type="submit"
+                            disabled={saving}
+                            className="ml-auto inline-flex items-center gap-2 rounded-full bg-[#F5F5F3] px-5 py-2.5 text-xs font-semibold text-[#0D0E0F] hover:bg-[#D9D9D6] disabled:opacity-50"
+                          >
+                            <Save className="h-4 w-4" />
+                            {saving ? 'Menyimpan...' : 'Simpan Proyek'}
+                          </button>
+                        </div>
+                      </form>
+                    )}
+
+                    {/* Settings */}
+                    {tab === 'settings' && (
+                      <div className="space-y-4 rounded-2xl border border-[#303133] bg-[#151617] p-5">
+                        <div>
+                          <label className="block text-xs font-medium text-[#A5A5A3]">
+                            Status Ketersediaan
+                          </label>
+                          <input
+                            type="text"
+                            value={availabilityText}
+                            onChange={(e) => setAvailabilityText(e.target.value)}
+                            className={INPUT}
+                          />
+                          <p className="mt-1.5 text-[11px] text-[#777875]">
+                            Disimpan lokal di panel ini (belum tersambung ke tabel pengaturan).
+                          </p>
+                        </div>
+                        <div className="border-t border-[#303133] pt-4 text-xs text-[#A5A5A3]">
+                          <p>
+                            Login sebagai <span className="text-[#F5F5F3]">{session.user.email}</span>
+                          </p>
+                          <p className="mt-1">
+                            Session aktif · Sesi browser ini:{' '}
+                            <span className="text-[#F5F5F3]">{localSessionViews}</span> view
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}

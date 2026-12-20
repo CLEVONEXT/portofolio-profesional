@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# QA artifacts
+qa/
+
+# Environment (secrets) — keep .env.example tracked
+.env
+.env.local
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+*.tsbuildinfo
+
+# Logs
+*.log
+npm-debug.log*
