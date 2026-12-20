@@ -14,7 +14,13 @@ import { Skills } from './components/Skills';
 import { SocialConnect } from './components/SocialConnect';
 import { SplashScreen } from './components/SplashScreen';
 import type { Lang } from './data/i18n';
-import { PROJECTS, type ProjectItem } from './data/portfolio';
+import {
+  PROJECTS,
+  applyPortfolioSettings,
+  getDefaultPortfolioSettings,
+  type PortfolioSettings,
+  type ProjectItem,
+} from './data/portfolio';
 import { supabase } from './lib/supabase';
 import { applyTheme, readStoredTheme, type Theme } from './lib/theme';
 
@@ -34,6 +40,8 @@ export default function App() {
   const [lang, setLang] = useState<Lang>(readStoredLang);
   const [theme, setTheme] = useState<Theme>(readStoredTheme);
   const [projects, setProjects] = useState<ProjectItem[]>(PROJECTS);
+  const [portfolioSettings, setPortfolioSettings] = useState<PortfolioSettings>(getDefaultPortfolioSettings);
+  const [, setSettingsRevision] = useState(0);
   const [selectedProjectSlug, setSelectedProjectSlug] = useState<string | null>(null);
   const [adminOpen, setAdminOpen] = useState(false);
   const [splashVisible, setSplashVisible] = useState(true);
@@ -62,6 +70,19 @@ export default function App() {
 
   useEffect(() => {
     if (!supabase) return;
+    supabase
+      .from('portfolio_settings')
+      .select('value')
+      .eq('key', 'site')
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!data?.value) return;
+        const settings = data.value as PortfolioSettings;
+        applyPortfolioSettings(settings);
+        setPortfolioSettings(settings);
+        setSettingsRevision((revision) => revision + 1);
+      });
+
     supabase
       .from('portfolio_projects')
       .select('slug, summary, mode, live_url, app_url, repo_url, image_src, slides')
@@ -119,6 +140,12 @@ export default function App() {
     setProjects((prev) => prev.filter((p) => p.slug !== slug));
   };
 
+  const handleSaveSettings = (settings: PortfolioSettings) => {
+    applyPortfolioSettings(settings);
+    setPortfolioSettings(settings);
+    setSettingsRevision((revision) => revision + 1);
+  };
+
   const selectedProject = projects.find((p) => p.slug === selectedProjectSlug) ?? null;
 
   return (
@@ -166,6 +193,8 @@ export default function App() {
           open={adminOpen}
           onClose={() => setAdminOpen(false)}
           projects={projects}
+          settings={portfolioSettings}
+          onSaveSettings={handleSaveSettings}
           onSaveProject={handleSaveProject}
           onCreateProject={handleCreateProject}
           onDeleteProject={handleDeleteProject}

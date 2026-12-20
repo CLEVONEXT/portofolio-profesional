@@ -1,4 +1,5 @@
 ﻿import { useState, type FormEvent } from 'react';
+import emailjs from '@emailjs/browser';
 import { ArrowUpRight, Check } from 'lucide-react';
 import { UI_COPY, type Lang } from '../data/i18n';
 import { SITE } from '../data/portfolio';
@@ -11,12 +12,17 @@ interface ContactProps {
 const INPUT =
   'mt-1.5 w-full rounded-xl border border-[#E5E3DD] bg-[#F6F5F1] px-4 py-3 text-sm text-[#191919] placeholder:text-[#8A8A86] focus:border-[#191919] focus:outline-none dark:border-[#303133] dark:bg-[#151617] dark:text-[#F5F5F3] dark:placeholder:text-[#777875] dark:focus:border-[#F5F5F3]';
 
+const emailJsServiceId = import.meta.env.VITE_EMAILJS_SERVICE_ID as string | undefined;
+const emailJsTemplateId = import.meta.env.VITE_EMAILJS_TEMPLATE_ID as string | undefined;
+const emailJsPublicKey = import.meta.env.VITE_EMAILJS_PUBLIC_KEY as string | undefined;
+const isEmailJsConfigured = Boolean(emailJsServiceId && emailJsTemplateId && emailJsPublicKey);
+
 export function Contact({ lang }: ContactProps) {
   const copy = UI_COPY[lang].contact;
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
-  const [status, setStatus] = useState<'idle' | 'error' | 'sending' | 'sent'>('idle');
+  const [status, setStatus] = useState<'idle' | 'validation-error' | 'send-error' | 'sending' | 'sent'>('idle');
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -25,15 +31,15 @@ export function Contact({ lang }: ContactProps) {
     const trimmedMessage = message.trim();
 
     if (!trimmedName || !trimmedEmail || !trimmedMessage) {
-      setStatus('error');
+      setStatus('validation-error');
       return;
     }
 
+    setStatus('sending');
     let stored = false;
 
     // Persist to Supabase when configured so the admin panel can read messages.
     if (supabase) {
-      setStatus('sending');
       const { error } = await supabase
         .from('portfolio_messages')
         .insert({ name: trimmedName, email: trimmedEmail, message: trimmedMessage });
@@ -44,19 +50,37 @@ export function Contact({ lang }: ContactProps) {
       }
     }
 
-    setStatus('sent');
-    setName('');
-    setEmail('');
-    setMessage('');
-
-    // Without Supabase, fall back to the visitor's mail client so the message is not lost.
-    if (!stored) {
+    if (isEmailJsConfigured) {
+      try {
+        await emailjs.send(
+          emailJsServiceId!,
+          emailJsTemplateId!,
+          {
+            from_name: trimmedName,
+            from_email: trimmedEmail,
+            to_email: SITE.email,
+            message: trimmedMessage,
+            reply_to: trimmedEmail,
+          },
+          { publicKey: emailJsPublicKey! }
+        );
+      } catch (error) {
+        console.warn('EmailJS send failed:', error);
+        setStatus('send-error');
+        return;
+      }
+    } else if (!stored) {
       const subject = encodeURIComponent(`Portfolio Inquiry from ${trimmedName}`);
       const body = encodeURIComponent(
         `Name: ${trimmedName}\nEmail: ${trimmedEmail}\n\n${trimmedMessage}`
       );
       window.location.href = `mailto:${SITE.email}?subject=${subject}&body=${body}`;
     }
+
+    setStatus('sent');
+    setName('');
+    setEmail('');
+    setMessage('');
   };
 
   return (
@@ -171,9 +195,9 @@ export function Contact({ lang }: ContactProps) {
                 />
               </div>
 
-              {status === 'error' && (
+              {(status === 'validation-error' || status === 'send-error') && (
                 <p role="alert" className="mt-3 text-sm text-red-500 dark:text-red-400">
-                  {copy.errorEmpty}
+                  {status === 'validation-error' ? copy.errorEmpty : copy.sendError}
                 </p>
               )}
 
@@ -185,7 +209,13 @@ export function Contact({ lang }: ContactProps) {
               )}
 
               <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-                <span className="text-xs text-[#8A8A86] dark:text-[#777875]">{copy.mailHint}</span>
+                <span className="text-xs text-[#8A8A86] dark:text-[#777875]">
+                  {isEmailJsConfigured
+                    ? copy.directSendHint
+                    : supabase
+                      ? copy.storedHint
+                      : copy.mailHint}
+                </span>
                 <button
                   type="submit"
                   disabled={status === 'sending'}

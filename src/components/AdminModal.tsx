@@ -21,7 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import type { Session } from '@supabase/supabase-js';
-import type { ProjectItem, ProjectSlide } from '../data/portfolio';
+import type { PortfolioSettings, ProjectItem, ProjectSlide } from '../data/portfolio';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 
 interface VisitorRow {
@@ -44,6 +44,8 @@ interface AdminModalProps {
   open: boolean;
   onClose: () => void;
   projects: ProjectItem[];
+  settings: PortfolioSettings;
+  onSaveSettings: (settings: PortfolioSettings) => void;
   onSaveProject: (updated: ProjectItem) => void;
   onCreateProject: (created: ProjectItem) => void;
   onDeleteProject: (slug: string) => void;
@@ -69,6 +71,8 @@ export function AdminModal({
   open,
   onClose,
   projects,
+  settings,
+  onSaveSettings,
   onSaveProject,
   onCreateProject,
   onDeleteProject,
@@ -101,7 +105,22 @@ export function AdminModal({
   const [saveError, setSaveError] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const [availabilityText, setAvailabilityText] = useState('Open for Collaboration');
+  const [settingsDraft, setSettingsDraft] = useState<PortfolioSettings>(settings);
+  const [settingsText, setSettingsText] = useState('');
+  const [settingsSaveMessage, setSettingsSaveMessage] = useState('');
+  const [profileUploadLoading, setProfileUploadLoading] = useState(false);
+  const [profileUploadError, setProfileUploadError] = useState('');
+
+  useEffect(() => setSettingsDraft(settings), [settings]);
+  useEffect(() => {
+    if (tab === 'settings') {
+      setSettingsText(JSON.stringify({
+        socials: settingsDraft.socials,
+        skillGroups: settingsDraft.skillGroups,
+        techBadges: settingsDraft.techBadges,
+      }, null, 2));
+    }
+  }, [tab]); // initialize JSON when the settings tab is opened
 
   useEffect(() => {
     if (!supabase) return;
@@ -313,6 +332,70 @@ export function AdminModal({
     if (!supabase) return;
     const { error } = await supabase.from('portfolio_messages').delete().eq('id', id);
     if (!error) setMessages((prev) => prev.filter((m) => m.id !== id));
+  };
+
+  const handleSaveSettings = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!supabase) return;
+    setSaving(true);
+    setSettingsSaveMessage('');
+    let parsedSkills = settingsDraft.skillGroups;
+    let parsedBadges = settingsDraft.techBadges;
+    let parsedSocials = settingsDraft.socials;
+    if (settingsText.trim()) {
+      try {
+        const parsed = JSON.parse(settingsText) as {
+          socials?: PortfolioSettings['socials'];
+          skillGroups?: PortfolioSettings['skillGroups'];
+          techBadges?: PortfolioSettings['techBadges'];
+        };
+        parsedSkills = parsed.skillGroups ?? parsedSkills;
+        parsedBadges = parsed.techBadges ?? parsedBadges;
+        parsedSocials = parsed.socials ?? parsedSocials;
+      } catch {
+        setSaveError('JSON Skills/Sosial tidak valid.');
+        setSaving(false);
+        return;
+      }
+    }
+    const normalized = { ...settingsDraft, socials: parsedSocials, skillGroups: parsedSkills, techBadges: parsedBadges };
+    const { error } = await supabase
+      .from('portfolio_settings')
+      .upsert({ key: 'site', value: normalized }, { onConflict: 'key' });
+    setSaving(false);
+    if (error) {
+      setSaveError(`Supabase error: ${error.message}`);
+      return;
+    }
+    setSettingsDraft(normalized);
+    onSaveSettings(normalized);
+    setSettingsSaveMessage('Pengaturan tersimpan.');
+  };
+
+  const handleProfileUpload = async (file: File | undefined) => {
+    if (!file || !supabase) return;
+    if (!file.type.startsWith('image/')) {
+      setProfileUploadError('File harus berupa gambar.');
+      return;
+    }
+    setProfileUploadLoading(true);
+    setProfileUploadError('');
+    const extension = file.name.split('.').pop()?.toLowerCase() || 'jpg';
+    const path = `profile/profile-${Date.now()}.${extension}`;
+    const { error: uploadError } = await supabase.storage
+      .from('portfolio-assets')
+      .upload(path, file, { cacheControl: '3600', upsert: false, contentType: file.type });
+    if (uploadError) {
+      setProfileUploadError(uploadError.message);
+      setProfileUploadLoading(false);
+      return;
+    }
+    const { data } = supabase.storage.from('portfolio-assets').getPublicUrl(path);
+    setSettingsDraft((current) => ({
+      ...current,
+      profile: { ...current.profile, profileImage: data.publicUrl },
+    }));
+    setProfileUploadLoading(false);
   };
 
   const tabs: { id: AdminTab; label: string; icon: typeof Activity; count?: number }[] = [
@@ -1134,31 +1217,110 @@ export function AdminModal({
 
                     {/* Settings */}
                     {tab === 'settings' && (
-                      <div className="space-y-4 rounded-2xl border border-[#303133] bg-[#151617] p-5">
-                        <div>
+                      <form onSubmit={handleSaveSettings} className="space-y-5">
+                        <div className="grid gap-4 rounded-2xl border border-[#303133] bg-[#151617] p-5 md:grid-cols-2">
+                          {([
+                            ['owner', 'Nama profil'],
+                            ['brand', 'Nama brand'],
+                            ['role', 'Peran'],
+                            ['email', 'Email'],
+                            ['location', 'Lokasi'],
+                          ] as const).map(([key, label]) => (
+                            <div key={key}>
+                              <label className="block text-xs font-medium text-[#A5A5A3]">{label}</label>
+                              <input
+                                value={settingsDraft.profile[key]}
+                                onChange={(e) => setSettingsDraft({
+                                  ...settingsDraft,
+                                  profile: { ...settingsDraft.profile, [key]: e.target.value },
+                                })}
+                                className={INPUT}
+                              />
+                            </div>
+                          ))}
+                        </div>
+
+                        <div className="rounded-2xl border border-[#303133] bg-[#151617] p-5">
+                          <label className="block text-xs font-medium text-[#A5A5A3]">Foto profil</label>
+                          <div className="mt-3 flex items-center gap-4">
+                            {settingsDraft.profile.profileImage ? (
+                              <img
+                                src={settingsDraft.profile.profileImage}
+                                alt="Preview foto profil"
+                                className="h-20 w-20 rounded-full object-cover"
+                              />
+                            ) : (
+                              <div className="flex h-20 w-20 items-center justify-center rounded-full bg-[#303133] text-xs text-[#A5A5A3]">
+                                Preview
+                              </div>
+                            )}
+                            <input
+                              type="file"
+                              accept="image/*"
+                              disabled={profileUploadLoading}
+                              onChange={(event) => void handleProfileUpload(event.target.files?.[0])}
+                              className="block max-w-full text-xs text-[#A5A5A3] file:mr-3 file:rounded-full file:border-0 file:bg-[#F5F5F3] file:px-4 file:py-2 file:text-xs file:font-semibold file:text-[#0D0E0F]"
+                            />
+                          </div>
+                          {profileUploadLoading && <p className="mt-2 text-xs text-[#A5A5A3]">Mengupload foto...</p>}
+                          {profileUploadError && <p className="mt-2 text-xs text-red-400">{profileUploadError}</p>}
+                          <p className="mt-2 text-[11px] text-[#777875]">Pilih gambar; URL publik dibuat otomatis.</p>
+                        </div>
+
+                        <div className="grid gap-4 rounded-2xl border border-[#303133] bg-[#151617] p-5">
+                          {([
+                            ['headline', 'Headline tentang'],
+                            ['intro', 'Deskripsi profil'],
+                            ['journey', 'Perjalanan'],
+                          ] as const).map(([key, label]) => (
+                            <div key={key}>
+                              <label className="block text-xs font-medium text-[#A5A5A3]">{label}</label>
+                              <textarea
+                                rows={key === 'headline' ? 2 : 4}
+                                value={settingsDraft.about[key]}
+                                onChange={(e) => setSettingsDraft({
+                                  ...settingsDraft,
+                                  about: { ...settingsDraft.about, [key]: e.target.value },
+                                })}
+                                className={INPUT}
+                              />
+                            </div>
+                          ))}
+                        </div>
+
+                        <div className="rounded-2xl border border-[#303133] bg-[#151617] p-5">
                           <label className="block text-xs font-medium text-[#A5A5A3]">
-                            Status Ketersediaan
+                            Sosial, skill groups, dan tech badges (JSON)
                           </label>
-                          <input
-                            type="text"
-                            value={availabilityText}
-                            onChange={(e) => setAvailabilityText(e.target.value)}
-                            className={INPUT}
+                          <textarea
+                            rows={18}
+                            value={settingsText}
+                            onChange={(e) => setSettingsText(e.target.value)}
+                            className={`${INPUT} mt-2 font-mono text-xs`}
                           />
                           <p className="mt-1.5 text-[11px] text-[#777875]">
-                            Disimpan lokal di panel ini (belum tersambung ke tabel pengaturan).
+                            Ubah link sosial pada `socials`, nama/item/deskripsi skill pada `skillGroups`, dan badge pada `techBadges`.
                           </p>
                         </div>
-                        <div className="border-t border-[#303133] pt-4 text-xs text-[#A5A5A3]">
-                          <p>
+
+                        {saveError && <p className="text-xs text-red-400">{saveError}</p>}
+                        {settingsSaveMessage && <p className="text-xs text-emerald-400">{settingsSaveMessage}</p>}
+
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="text-xs text-[#A5A5A3]">
                             Login sebagai <span className="text-[#F5F5F3]">{session.user.email}</span>
-                          </p>
-                          <p className="mt-1">
-                            Session aktif · Sesi browser ini:{' '}
-                            <span className="text-[#F5F5F3]">{localSessionViews}</span> view
-                          </p>
+                            <span className="block mt-1">Sesi browser ini: {localSessionViews} view</span>
+                          </div>
+                          <button
+                            type="submit"
+                            disabled={saving || !supabase}
+                            className="inline-flex items-center gap-2 rounded-full bg-[#F5F5F3] px-5 py-2.5 text-xs font-semibold text-[#0D0E0F] disabled:opacity-50"
+                          >
+                            <Save className="h-4 w-4" />
+                            {saving ? 'Menyimpan...' : 'Simpan Pengaturan'}
+                          </button>
                         </div>
-                      </div>
+                      </form>
                     )}
                   </div>
                 )}

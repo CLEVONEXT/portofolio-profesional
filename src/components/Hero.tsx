@@ -70,6 +70,7 @@ export function Hero({ lang }: HeroProps) {
           >
             <div className="relative mx-auto w-full max-w-sm lg:max-w-none">
               <PlaceholderFrame
+                src={SITE.profileImage || undefined}
                 alt={`Portrait of ${SITE.owner}`}
                 label={`Portrait of ${SITE.owner}`}
                 aspectClass="aspect-[4/3] lg:aspect-[4/5]"

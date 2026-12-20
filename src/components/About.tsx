@@ -36,6 +36,7 @@ export function About({ lang }: AboutProps) {
             className="lg:col-span-5"
           >
             <PlaceholderFrame
+              src={SITE.profileImage || undefined}
               alt={`${SITE.owner} personal workspace`}
               label={`${SITE.owner} — Personal Photography`}
               aspectClass="aspect-[4/5]"

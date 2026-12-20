@@ -116,7 +116,11 @@ export function Skills({ lang }: SkillsProps) {
                 aria-label={`Portrait of ${SITE.owner}`}
                 className="flex h-32 w-32 items-center justify-center overflow-hidden rounded-full border border-[#E5E3DD] bg-[#FFFFFF] text-[#686868] dark:border-[#303133] dark:bg-[#1B1C1E] dark:text-[#A5A5A3] lg:h-44 lg:w-44"
               >
-                <User className="h-12 w-12 lg:h-16 lg:w-16" aria-hidden="true" />
+                {SITE.profileImage ? (
+                  <img src={SITE.profileImage} alt={SITE.owner} className="h-full w-full object-cover" />
+                ) : (
+                  <User className="h-12 w-12 lg:h-16 lg:w-16" aria-hidden="true" />
+                )}
               </div>
 
               <h3 className="mt-4 text-xl leading-tight font-semibold tracking-[-0.02em] text-[#191919] dark:text-[#F5F5F3]">

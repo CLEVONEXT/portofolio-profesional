@@ -70,6 +70,7 @@ export const SITE = {
   role: 'Software Developer',
   email: 'hello@clevonext.dev',
   location: 'Indonesia',
+  profileImage: '',
   socials: [
     { label: 'GitHub', href: 'https://github.com/', handle: 'GitHub' },
     { label: 'LinkedIn', href: 'https://linkedin.com/', handle: 'LinkedIn' },
@@ -163,6 +164,62 @@ export const SKILL_GROUPS: SkillGroup[] = [
     span: 'wide',
   },
 ];
+
+export interface PortfolioSettings {
+  profile: {
+    owner: string;
+    brand: string;
+    role: string;
+    email: string;
+    location: string;
+    profileImage: string;
+  };
+  socials: SocialLink[];
+  about: {
+    headline: string;
+    intro: string;
+    journey: string;
+  };
+  skillGroups: SkillGroup[];
+  techBadges: TechBadge[];
+}
+
+export function getDefaultPortfolioSettings(): PortfolioSettings {
+  return {
+    profile: {
+      owner: SITE.owner,
+      brand: SITE.brand,
+      role: SITE.role,
+      email: SITE.email,
+      location: SITE.location,
+      profileImage: SITE.profileImage,
+    },
+    socials: SITE.socials.map((social) => ({ ...social })),
+    about: {
+      headline: ABOUT_CONTENT.headline,
+      intro: ABOUT_CONTENT.intro,
+      journey: ABOUT_CONTENT.journey,
+    },
+    skillGroups: SKILL_GROUPS.map((group) => ({ ...group, items: [...group.items] })),
+    techBadges: TECH_STACK_BADGES.map((badge) => ({ ...badge })),
+  };
+}
+
+export function applyPortfolioSettings(settings: PortfolioSettings) {
+  Object.assign(SITE, settings.profile);
+  SITE.socials.splice(0, SITE.socials.length, ...settings.socials.map((social) => ({ ...social })));
+  Object.assign(ABOUT_CONTENT, settings.about);
+  SKILL_GROUPS.splice(
+    0,
+    SKILL_GROUPS.length,
+    ...settings.skillGroups.map((group) => ({ ...group, items: [...group.items] }))
+  );
+  TECH_STACK_BADGES.splice(
+    0,
+    TECH_STACK_BADGES.length,
+    ...settings.techBadges.map((badge) => ({ ...badge }))
+  );
+}
 
 export const PROJECTS: ProjectItem[] = [
   {
