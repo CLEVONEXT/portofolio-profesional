@@ -8,7 +8,13 @@ const supabaseAnonKey =
   (import.meta.env.NEXT_PUBLIC_PROFESIONAL_SUPABASE_PUBLISHABLE_KEY as string | undefined) ||
   (import.meta.env.NEXT_PUBLIC_PROFESIONAL_SUPABASE_ANON_KEY as string | undefined);
 
-export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
+export const supabaseConfig = {
+  url: (supabaseUrl ?? '').trim(),
+  anonKey: (supabaseAnonKey ?? '').trim(),
+};
 
-export const supabase: SupabaseClient | null =
-  supabaseUrl && supabaseAnonKey ? createClient(supabaseUrl, supabaseAnonKey) : null;
+export const isSupabaseConfigured = Boolean(supabaseConfig.url && supabaseConfig.anonKey);
+
+export const supabase: SupabaseClient | null = isSupabaseConfigured
+  ? createClient(supabaseConfig.url, supabaseConfig.anonKey)
+  : null;

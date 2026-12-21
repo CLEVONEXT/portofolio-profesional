@@ -1,4 +1,4 @@
-import { supabase } from './supabase';
+import { supabase, supabaseConfig } from './supabase';
 
 export interface UploadProgressInfo {
   percent: number;
@@ -104,8 +104,7 @@ export async function uploadAssetWithProgress(
     throw new Error('Supabase belum dikonfigurasi.');
   }
 
-  const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-  const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+  const { url: supabaseUrl, anonKey: supabaseAnonKey } = supabaseConfig;
   if (!supabaseUrl || !supabaseAnonKey) {
     throw new Error('Kredensial Supabase tidak ditemukan.');
   }
