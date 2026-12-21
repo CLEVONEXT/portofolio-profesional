@@ -25,8 +25,8 @@ const CHIP =
 export function Projects({ lang, projects, onSelectProject }: ProjectsProps) {
   const copy = UI_COPY[lang].projects;
   const featured = projects.find((p) => p.featured) ?? projects[0];
-  const secondary = projects.filter((p) => p.slug !== featured.slug);
-  const allOrdered = [featured, ...secondary];
+  const secondary = featured ? projects.filter((p) => p.slug !== featured.slug) : [];
+  const allOrdered = featured ? [featured, ...secondary] : [];
 
   const trackRef = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -69,6 +69,20 @@ export function Projects({ lang, projects, onSelectProject }: ProjectsProps) {
           </p>
         </div>
 
+        {/* Empty state — all projects were removed */}
+        {projects.length === 0 ? (
+          <div className="flex min-h-[220px] flex-col items-center justify-center rounded-2xl border border-dashed border-[#C9C6BE] bg-[#F6F5F1] px-6 py-12 text-center dark:border-[#303133] dark:bg-[#1B1C1E]">
+            <p className="text-base font-medium text-[#191919] dark:text-[#F5F5F3]">
+              {lang === 'id' ? 'Belum ada proyek untuk ditampilkan.' : 'No projects to show yet.'}
+            </p>
+            <p className="mt-1.5 max-w-md text-sm text-[#686868] dark:text-[#A5A5A3]">
+              {lang === 'id'
+                ? 'Tambahkan proyek baru melalui Panel Admin untuk menampilkannya di sini.'
+                : 'Add a new project from the Admin Panel to display it here.'}
+            </p>
+          </div>
+        ) : (
+        <>
         {/* Mobile horizontal snap carousel */}
         <div className="md:hidden">
           <div
@@ -301,6 +315,8 @@ export function Projects({ lang, projects, onSelectProject }: ProjectsProps) {
             })}
           </div>
         </div>
+        </>
+        )}
       </div>
     </section>
   );

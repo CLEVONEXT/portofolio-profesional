@@ -92,17 +92,18 @@ export default function App() {
       .select('id, category, title, issuer, year, note, image_src, link_url')
       .order('created_at', { ascending: false })
       .then(({ data }) => {
-        if (!data || data.length === 0) return;
-        setCertificates(data.map((row) => ({
-          id: row.id,
-          category: row.category || 'Certification',
-          title: row.title,
-          issuer: row.issuer || '',
-          year: row.year || '',
-          note: row.note || '',
-          imageSrc: row.image_src || '',
-          linkUrl: row.link_url || '',
-        })));
+        if (data) {
+          setCertificates(data.map((row) => ({
+            id: row.id,
+            category: row.category || 'Certification',
+            title: row.title,
+            issuer: row.issuer || '',
+            year: row.year || '',
+            note: row.note || '',
+            imageSrc: row.image_src || '',
+            linkUrl: row.link_url || '',
+          })));
+        }
       });
     supabase
       .from('portfolio_settings')
@@ -142,7 +143,7 @@ export default function App() {
         'slug, title, category, year, role, summary, overview, challenges, contribution, stack, mode, live_url, app_url, repo_url, image_src, slides'
       )
       .then(({ data }) => {
-        if (!data || data.length === 0) return;
+        if (!data) return;
         setProjects((prev) => {
           const mapRow = (row: (typeof data)[number], base?: ProjectItem): ProjectItem => ({
             slug: row.slug,

@@ -62,6 +62,18 @@ export function Achievements({ lang, certificates }: AchievementsProps) {
         </div>
 
         {/* Editorial bento grid — cards only, no images */}
+        {certificates.length === 0 ? (
+          <div className="flex min-h-[200px] flex-col items-center justify-center rounded-2xl border border-dashed border-[#C9C6BE] bg-[#FFFFFF] px-6 py-12 text-center dark:border-[#303133] dark:bg-[#1B1C1E]">
+            <p className="text-base font-medium text-[#191919] dark:text-[#F5F5F3]">
+              {lang === 'id' ? 'Belum ada sertifikat untuk ditampilkan.' : 'No certificates to show yet.'}
+            </p>
+            <p className="mt-1.5 max-w-md text-sm text-[#686868] dark:text-[#A5A5A3]">
+              {lang === 'id'
+                ? 'Tambahkan sertifikat baru melalui Panel Admin untuk menampilkannya di sini.'
+                : 'Add a new certificate from the Admin Panel to display it here.'}
+            </p>
+          </div>
+        ) : (
         <div
           ref={trackRef}
           onScroll={handleTrackScroll}
@@ -113,6 +125,7 @@ export function Achievements({ lang, certificates }: AchievementsProps) {
             </motion.article>
           ))}
         </div>
+        )}
 
         {/* Mobile carousel controls */}
         {certificates.length > 1 && (

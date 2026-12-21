@@ -13,6 +13,7 @@ import {
   LogOut,
   Mail,
   MousePointerClick,
+  Pencil,
   Plus,
   Save,
   Settings,
@@ -1055,7 +1056,8 @@ export function AdminModal({
                     )}
 
                     {/* Projects */}
-                    {tab === 'projects' && draft && (
+                    {tab === 'projects' && (
+                      draft ? (
                       <form onSubmit={handleSave} className="space-y-5">
                         <div className="space-y-3">
                           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1112,15 +1114,29 @@ export function AdminModal({
                                       </button>
                                     </span>
                                   ) : (
-                                    <button
-                                      type="button"
-                                      onClick={() => setConfirmDelete({ type: 'project', id: p.slug })}
-                                      aria-label={`Hapus proyek ${p.title}`}
-                                      title="Hapus proyek"
-                                      className="shrink-0 rounded-lg border border-[#303133] p-2 text-[#A5A5A3] hover:border-red-400 hover:text-red-400"
-                                    >
-                                      <Trash2 className="h-3.5 w-3.5" />
-                                    </button>
+                                    <span className="flex shrink-0 items-center gap-1.5">
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setIsCreating(false);
+                                          setSelectedSlug(p.slug);
+                                        }}
+                                        aria-label={`Edit proyek ${p.title}`}
+                                        title="Edit proyek"
+                                        className="rounded-lg border border-[#303133] p-2 text-[#A5A5A3] hover:border-[#F5F5F3] hover:text-[#F5F5F3]"
+                                      >
+                                        <Pencil className="h-3.5 w-3.5" />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => setConfirmDelete({ type: 'project', id: p.slug })}
+                                        aria-label={`Hapus proyek ${p.title}`}
+                                        title="Hapus proyek"
+                                        className="rounded-lg border border-[#303133] p-2 text-[#A5A5A3] hover:border-red-400 hover:text-red-400"
+                                      >
+                                        <Trash2 className="h-3.5 w-3.5" />
+                                      </button>
+                                    </span>
                                   )}
                                 </div>
                               );
@@ -1129,6 +1145,13 @@ export function AdminModal({
                               <p className="px-2 py-3 text-center text-xs text-[#777875]">Belum ada proyek.</p>
                             )}
                           </div>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <Pencil className="h-3.5 w-3.5 text-[#A5A5A3]" aria-hidden="true" />
+                          <span className="text-xs font-medium text-[#A5A5A3]">
+                            {isCreating ? 'Proyek Baru' : 'Edit Detail Proyek'}
+                          </span>
                         </div>
 
                         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -1415,6 +1438,24 @@ export function AdminModal({
                           </button>
                         </div>
                       </form>
+                      ) : (
+                        <div className="space-y-4">
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <p className="text-xs text-[#777875]">Belum ada proyek.</p>
+                            <button
+                              type="button"
+                              onClick={startNewProject}
+                              className="inline-flex items-center gap-1.5 rounded-full border border-[#303133] px-4 py-2 text-xs font-medium text-[#F5F5F3] hover:border-[#F5F5F3]"
+                            >
+                              <Plus className="h-3.5 w-3.5" />
+                              Tambah Proyek
+                            </button>
+                          </div>
+                          <div className="flex min-h-48 items-center justify-center rounded-2xl border border-dashed border-[#303133] text-sm text-[#777875]">
+                            Buat proyek baru untuk mulai mengisi detailnya.
+                          </div>
+                        </div>
+                      )
                     )}
 
                     {tab === 'certificates' && (
@@ -1469,15 +1510,29 @@ export function AdminModal({
                                       </button>
                                     </span>
                                   ) : (
-                                    <button
-                                      type="button"
-                                      onClick={() => setConfirmDelete({ type: 'certificate', id: certId })}
-                                      aria-label={`Hapus sertifikat ${item.title}`}
-                                      title="Hapus sertifikat"
-                                      className="shrink-0 rounded-lg border border-[#303133] p-2 text-[#A5A5A3] hover:border-red-400 hover:text-red-400"
-                                    >
-                                      <Trash2 className="h-3.5 w-3.5" />
-                                    </button>
+                                    <span className="flex shrink-0 items-center gap-1.5">
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setIsCreatingCertificate(false);
+                                          setSelectedCertificateId(item.id ?? '');
+                                        }}
+                                        aria-label={`Edit sertifikat ${item.title}`}
+                                        title="Edit sertifikat"
+                                        className="rounded-lg border border-[#303133] p-2 text-[#A5A5A3] hover:border-[#F5F5F3] hover:text-[#F5F5F3]"
+                                      >
+                                        <Pencil className="h-3.5 w-3.5" />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => setConfirmDelete({ type: 'certificate', id: certId })}
+                                        aria-label={`Hapus sertifikat ${item.title}`}
+                                        title="Hapus sertifikat"
+                                        className="rounded-lg border border-[#303133] p-2 text-[#A5A5A3] hover:border-red-400 hover:text-red-400"
+                                      >
+                                        <Trash2 className="h-3.5 w-3.5" />
+                                      </button>
+                                    </span>
                                   )}
                                 </div>
                               );
@@ -1490,6 +1545,12 @@ export function AdminModal({
 
                         {certificateDraft ? (
                           <form onSubmit={handleSaveCertificate} className="space-y-4 rounded-2xl border border-[#303133] bg-[#151617] p-5">
+                            <div className="flex items-center gap-2">
+                              <Pencil className="h-3.5 w-3.5 text-[#A5A5A3]" aria-hidden="true" />
+                              <span className="text-xs font-medium text-[#A5A5A3]">
+                                {isCreatingCertificate ? 'Sertifikat Baru' : 'Edit Detail Sertifikat'}
+                              </span>
+                            </div>
                             <div className="grid gap-4 md:grid-cols-2">
                               <div>
                                 <label className="text-xs text-[#A5A5A3]">Judul</label>
