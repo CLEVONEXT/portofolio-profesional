@@ -16,24 +16,26 @@ export function formatBytes(bytes: number): string {
 export type UploadFolder = 'profile' | 'cv' | 'certificates' | 'projects';
 
 /**
- * Fast client-side resize + WebP compression for any raster image (> 120 KB)
- * so uploads complete in a fraction of the time on any connection.
+ * High-quality resize + WebP compression only for certificates and projects
+ * (> 400 KB) so image sharpness stays intact. CV and profile photos are never compressed.
  */
 async function optimizeImageIfNeeded(
   file: File,
   folder: UploadFolder
 ): Promise<File> {
   if (
+    folder === 'cv' ||
+    folder === 'profile' ||
     !file.type.startsWith('image/') ||
     file.type === 'image/svg+xml' ||
     file.type === 'image/gif' ||
-    file.size <= 120 * 1024
+    file.size <= 400 * 1024
   ) {
     return file;
   }
 
-  const maxDim = folder === 'profile' ? 960 : 1280;
-  const quality = folder === 'cv' ? 0.82 : 0.78;
+  const maxDim = 1920;
+  const quality = 0.90;
 
   const drawToWebp = (width: number, height: number, draw: (ctx: CanvasRenderingContext2D) => void) =>
     new Promise<File>((resolve) => {
@@ -118,11 +120,19 @@ export async function uploadAssetWithProgress(
     throw new Error('Sesi login tidak valid. Silakan login ulang.');
   }
 
+  const shouldCompress =
+    folder !== 'cv' &&
+    folder !== 'profile' &&
+    file.type.startsWith('image/') &&
+    file.type !== 'image/svg+xml' &&
+    file.type !== 'image/gif' &&
+    file.size > 400 * 1024;
+
   onProgress({
     percent: 0,
     loadedBytes: 0,
     totalBytes: file.size,
-    stage: 'compressing',
+    stage: shouldCompress ? 'compressing' : 'uploading',
   });
 
   const prepared = await optimizeImageIfNeeded(file, folder);

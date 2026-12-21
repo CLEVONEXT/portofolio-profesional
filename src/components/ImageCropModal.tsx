@@ -6,6 +6,7 @@ export type AspectPreset = 'free' | '1:1' | '4:5' | '16:10' | '16:9';
 interface ImageCropModalProps {
   file: File | null;
   defaultAspect?: AspectPreset;
+  preserveQuality?: boolean;
   onCancel: () => void;
   onConfirm: (croppedFile: File) => void;
 }
@@ -21,6 +22,7 @@ const ASPECT_OPTIONS: { id: AspectPreset; label: string; ratio: number | null }[
 export function ImageCropModal({
   file,
   defaultAspect = 'free',
+  preserveQuality = false,
   onCancel,
   onConfirm,
 }: ImageCropModalProps) {
@@ -152,8 +154,12 @@ export function ImageCropModal({
         img.onerror = () => reject(new Error('Gagal memuat gambar untuk crop.'));
       });
 
-      const targetMax = 1280;
-      const outScale = Math.min(1.5, targetMax / Math.max(boxW, boxH));
+      // Keep full native pixel resolution when preserveQuality is enabled (CV & profile)
+      const naturalScale = 1 / totalScale;
+      const targetMax = 1920;
+      const outScale = preserveQuality
+        ? Math.max(1, naturalScale)
+        : Math.min(naturalScale, targetMax / Math.max(boxW, boxH));
       const outW = Math.max(1, Math.round(boxW * outScale));
       const outH = Math.max(1, Math.round(boxH * outScale));
 
@@ -166,6 +172,8 @@ export function ImageCropModal({
         return;
       }
 
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
       ctx.translate(outW / 2 + offset.x * outScale, outH / 2 + offset.y * outScale);
       ctx.rotate((rotation * Math.PI) / 180);
       const drawScale = totalScale * outScale;
@@ -177,8 +185,14 @@ export function ImageCropModal({
         img.naturalHeight * drawScale
       );
 
+      const outputMime = preserveQuality && (file.type === 'image/png' || file.type === 'image/webp')
+        ? file.type
+        : 'image/webp';
+      const outputQuality = preserveQuality ? 0.98 : 0.90;
+      const ext = outputMime === 'image/png' ? 'png' : 'webp';
+
       const blob = await new Promise<Blob | null>((resolve) =>
-        canvas.toBlob((b) => resolve(b), 'image/webp', 0.85)
+        canvas.toBlob((b) => resolve(b), outputMime, outputQuality)
       );
 
       if (!blob) {
@@ -187,7 +201,7 @@ export function ImageCropModal({
       }
 
       const baseName = file.name.replace(/\.[^.]+$/, '') || 'image';
-      const croppedFile = new File([blob], `${baseName}.webp`, { type: 'image/webp' });
+      const croppedFile = new File([blob], `${baseName}.${ext}`, { type: outputMime });
       onConfirm(croppedFile);
     } finally {
       setProcessing(false);
@@ -329,6 +343,13 @@ export function ImageCropModal({
             className="rounded-full border border-[#303133] px-4 py-2 text-xs font-medium text-[#A5A5A3] hover:text-[#F5F5F3]"
           >
             Batal
+          </button>
+          <button
+            type="button"
+            onClick={() => onConfirm(file)}
+            className="rounded-full border border-[#303133] px-4 py-2 text-xs font-medium text-[#F5F5F3] hover:border-[#777875]"
+          >
+            Upload Asli
           </button>
           <button
             type="button"

@@ -134,6 +134,7 @@ export function AdminModal({
   const [cropTarget, setCropTarget] = useState<{
     file: File;
     aspect: AspectPreset;
+    preserveQuality?: boolean;
     onDone: (croppedFile: File) => void;
   } | null>(null);
   const [settingsSection, setSettingsSection] = useState<SettingsSection>('profile');
@@ -553,7 +554,8 @@ export function AdminModal({
     file: File | undefined,
     aspect: AspectPreset,
     onDone: (croppedFile: File) => void,
-    inputEl?: HTMLInputElement | null
+    inputEl?: HTMLInputElement | null,
+    preserveQuality = false
   ) => {
     if (inputEl) inputEl.value = '';
     if (!file) return;
@@ -561,7 +563,7 @@ export function AdminModal({
       onDone(file);
       return;
     }
-    setCropTarget({ file, aspect, onDone });
+    setCropTarget({ file, aspect, preserveQuality, onDone });
   };
 
   const handleSaveSettings = async (e: FormEvent) => {
@@ -1831,7 +1833,8 @@ export function AdminModal({
                                   event.target.files?.[0],
                                   '4:5',
                                   (cropped) => void handleProfileUpload(cropped),
-                                  event.target
+                                  event.target,
+                                  true
                                 )
                               }
                               className="block max-w-full text-xs text-[#A5A5A3] file:mr-3 file:rounded-full file:border-0 file:bg-[#F5F5F3] file:px-4 file:py-2 file:text-xs file:font-semibold file:text-[#0D0E0F]"
@@ -1896,7 +1899,8 @@ export function AdminModal({
                                   file,
                                   'free',
                                   (cropped) => void handleCvUpload(cropped),
-                                  event.target
+                                  event.target,
+                                  true
                                 );
                               }}
                               className="block max-w-full text-xs text-[#A5A5A3] file:mr-3 file:rounded-full file:border-0 file:bg-[#F5F5F3] file:px-4 file:py-2 file:text-xs file:font-semibold file:text-[#0D0E0F]"
@@ -2226,6 +2230,7 @@ export function AdminModal({
       <ImageCropModal
         file={cropTarget?.file ?? null}
         defaultAspect={cropTarget?.aspect ?? 'free'}
+        preserveQuality={cropTarget?.preserveQuality ?? false}
         onCancel={() => setCropTarget(null)}
         onConfirm={(croppedFile) => {
           const done = cropTarget?.onDone;
