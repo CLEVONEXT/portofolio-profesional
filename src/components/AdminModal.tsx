@@ -30,6 +30,7 @@ import {
   uploadAssetWithProgress,
   type UploadProgressInfo,
 } from '../lib/storageUpload';
+import { ImageCropModal, type AspectPreset } from './ImageCropModal';
 
 interface VisitorRow {
   id: string;
@@ -127,6 +128,14 @@ export function AdminModal({
   const [cvUploadError, setCvUploadError] = useState('');
   const [cvUploadProgress, setCvUploadProgress] = useState<UploadProgressInfo | null>(null);
   const [certificateUploadProgress, setCertificateUploadProgress] = useState<UploadProgressInfo | null>(null);
+  const [projectUploadLoading, setProjectUploadLoading] = useState(false);
+  const [projectUploadError, setProjectUploadError] = useState('');
+  const [projectUploadProgress, setProjectUploadProgress] = useState<UploadProgressInfo | null>(null);
+  const [cropTarget, setCropTarget] = useState<{
+    file: File;
+    aspect: AspectPreset;
+    onDone: (croppedFile: File) => void;
+  } | null>(null);
   const [settingsSection, setSettingsSection] = useState<SettingsSection>('profile');
 
   const [certificateDraft, setCertificateDraft] = useState<AchievementItem | null>(certificates[0] ?? null);
@@ -484,6 +493,39 @@ export function AdminModal({
     setIsCreatingCertificate(false);
     setSelectedCertificateId(next[0]?.id ?? '');
     setCertificateDraft(next[0] ?? null);
+  };
+
+  const handleProjectImageUpload = async (file: File, slideIndex?: number) => {
+    setProjectUploadLoading(true);
+    setProjectUploadError('');
+    setProjectUploadProgress(null);
+    try {
+      const publicUrl = await uploadAssetWithProgress(file, 'projects', setProjectUploadProgress);
+      if (typeof slideIndex === 'number') {
+        updateSlide(slideIndex, { imageUrl: publicUrl });
+      } else {
+        setDraft((current) => (current ? { ...current, imageSrc: publicUrl } : current));
+      }
+    } catch (err) {
+      setProjectUploadError(err instanceof Error ? err.message : 'Upload gambar proyek gagal.');
+    } finally {
+      setProjectUploadLoading(false);
+    }
+  };
+
+  const openImageCropper = (
+    file: File | undefined,
+    aspect: AspectPreset,
+    onDone: (croppedFile: File) => void,
+    inputEl?: HTMLInputElement | null
+  ) => {
+    if (inputEl) inputEl.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      onDone(file);
+      return;
+    }
+    setCropTarget({ file, aspect, onDone });
   };
 
   const handleSaveSettings = async (e: FormEvent) => {
@@ -1341,6 +1383,20 @@ export function AdminModal({
                                 placeholder="https://..."
                                 className={INPUT}
                               />
+                              <input
+                                type="file"
+                                accept="image/*"
+                                disabled={projectUploadLoading}
+                                onChange={(e) =>
+                                  openImageCropper(
+                                    e.target.files?.[0],
+                                    '16:10',
+                                    (cropped) => void handleProjectImageUpload(cropped),
+                                    e.target
+                                  )
+                                }
+                                className="mt-2 block w-full text-xs text-[#A5A5A3] file:mr-3 file:rounded-full file:border-0 file:bg-[#F5F5F3] file:px-4 file:py-1.5 file:text-xs file:font-semibold file:text-[#0D0E0F]"
+                              />
                             </div>
                             <div>
                               <label className="block text-xs text-[#A5A5A3]">
@@ -1399,6 +1455,20 @@ export function AdminModal({
                                   placeholder="URL Gambar Slide"
                                   className={`${INPUT} mt-0`}
                                 />
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  disabled={projectUploadLoading}
+                                  onChange={(e) =>
+                                    openImageCropper(
+                                      e.target.files?.[0],
+                                      '16:10',
+                                      (cropped) => void handleProjectImageUpload(cropped, idx),
+                                      e.target
+                                    )
+                                  }
+                                  className="block w-full text-xs text-[#A5A5A3] file:mr-3 file:rounded-full file:border-0 file:bg-[#F5F5F3] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[#0D0E0F]"
+                                />
                                 <textarea
                                   rows={2}
                                   value={slide.description}
@@ -1413,6 +1483,25 @@ export function AdminModal({
                           </div>
                         )}
 
+                        {projectUploadLoading && projectUploadProgress && (
+                          <div className="space-y-1.5 rounded-xl border border-[#303133] bg-[#0D0E0F] p-3">
+                            <div className="flex items-center justify-between text-xs text-[#F5F5F3]">
+                              <span>
+                                {projectUploadProgress.stage === 'compressing'
+                                  ? 'Mengompresi gambar...'
+                                  : `Mengupload gambar proyek... (${formatBytes(projectUploadProgress.loadedBytes)} / ${formatBytes(projectUploadProgress.totalBytes)})`}
+                              </span>
+                              <span className="font-mono font-semibold">{projectUploadProgress.percent}%</span>
+                            </div>
+                            <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#222325]">
+                              <div
+                                className="h-full rounded-full bg-[#F5F5F3] transition-all duration-150"
+                                style={{ width: `${projectUploadProgress.percent}%` }}
+                              />
+                            </div>
+                          </div>
+                        )}
+                        {projectUploadError && <p className="text-xs text-red-400">{projectUploadError}</p>}
                         {saveError && <p className="text-xs text-red-400">{saveError}</p>}
                         {saveMessage && <p className="text-xs text-[#F5F5F3]">{saveMessage}</p>}
 
@@ -1588,7 +1677,7 @@ export function AdminModal({
 
                             <div>
                               <label className="text-xs text-[#A5A5A3]">Atau upload foto sertifikat</label>
-                              <input type="file" accept="image/*" disabled={certificateUploadLoading} onChange={(e) => void handleCertificateUpload(e.target.files?.[0])} className="mt-1.5 block w-full text-xs file:mr-3 file:rounded-full file:border-0 file:bg-[#F5F5F3] file:px-4 file:py-2 file:text-xs file:font-semibold file:text-[#0D0E0F]" />
+                              <input type="file" accept="image/*" disabled={certificateUploadLoading} onChange={(e) => openImageCropper(e.target.files?.[0], '16:10', (cropped) => void handleCertificateUpload(cropped), e.target)} className="mt-1.5 block w-full text-xs file:mr-3 file:rounded-full file:border-0 file:bg-[#F5F5F3] file:px-4 file:py-2 file:text-xs file:font-semibold file:text-[#0D0E0F]" />
                             </div>
 
                             {certificateDraft.imageSrc && (
@@ -1701,7 +1790,14 @@ export function AdminModal({
                               type="file"
                               accept="image/*"
                               disabled={profileUploadLoading}
-                              onChange={(event) => void handleProfileUpload(event.target.files?.[0])}
+                              onChange={(event) =>
+                                openImageCropper(
+                                  event.target.files?.[0],
+                                  '4:5',
+                                  (cropped) => void handleProfileUpload(cropped),
+                                  event.target
+                                )
+                              }
                               className="block max-w-full text-xs text-[#A5A5A3] file:mr-3 file:rounded-full file:border-0 file:bg-[#F5F5F3] file:px-4 file:py-2 file:text-xs file:font-semibold file:text-[#0D0E0F]"
                             />
                           </div>
@@ -1753,7 +1849,20 @@ export function AdminModal({
                               type="file"
                               accept="image/webp,image/*,.pdf"
                               disabled={cvUploadLoading}
-                              onChange={(event) => void handleCvUpload(event.target.files?.[0])}
+                              onChange={(event) => {
+                                const file = event.target.files?.[0];
+                                if (file && (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf'))) {
+                                  event.target.value = '';
+                                  void handleCvUpload(file);
+                                  return;
+                                }
+                                openImageCropper(
+                                  file,
+                                  'free',
+                                  (cropped) => void handleCvUpload(cropped),
+                                  event.target
+                                );
+                              }}
                               className="block max-w-full text-xs text-[#A5A5A3] file:mr-3 file:rounded-full file:border-0 file:bg-[#F5F5F3] file:px-4 file:py-2 file:text-xs file:font-semibold file:text-[#0D0E0F]"
                             />
                           </div>
@@ -1995,6 +2104,25 @@ export function AdminModal({
                         </div>
                         )}
 
+                        {projectUploadLoading && projectUploadProgress && (
+                          <div className="space-y-1.5 rounded-xl border border-[#303133] bg-[#0D0E0F] p-3">
+                            <div className="flex items-center justify-between text-xs text-[#F5F5F3]">
+                              <span>
+                                {projectUploadProgress.stage === 'compressing'
+                                  ? 'Mengompresi gambar...'
+                                  : `Mengupload gambar proyek... (${formatBytes(projectUploadProgress.loadedBytes)} / ${formatBytes(projectUploadProgress.totalBytes)})`}
+                              </span>
+                              <span className="font-mono font-semibold">{projectUploadProgress.percent}%</span>
+                            </div>
+                            <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#222325]">
+                              <div
+                                className="h-full rounded-full bg-[#F5F5F3] transition-all duration-150"
+                                style={{ width: `${projectUploadProgress.percent}%` }}
+                              />
+                            </div>
+                          </div>
+                        )}
+                        {projectUploadError && <p className="text-xs text-red-400">{projectUploadError}</p>}
                         {saveError && <p className="text-xs text-red-400">{saveError}</p>}
                         {settingsSaveMessage && <p className="text-xs text-emerald-400">{settingsSaveMessage}</p>}
 
@@ -2059,6 +2187,16 @@ export function AdminModal({
           </div>
         </motion.div>
       )}
+      <ImageCropModal
+        file={cropTarget?.file ?? null}
+        defaultAspect={cropTarget?.aspect ?? 'free'}
+        onCancel={() => setCropTarget(null)}
+        onConfirm={(croppedFile) => {
+          const done = cropTarget?.onDone;
+          setCropTarget(null);
+          done?.(croppedFile);
+        }}
+      />
     </AnimatePresence>
   );
 }

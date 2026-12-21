@@ -13,13 +13,15 @@ export function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
+export type UploadFolder = 'profile' | 'cv' | 'certificates' | 'projects';
+
 /**
  * Fast client-side resize + WebP compression for any raster image (> 120 KB)
  * so uploads complete in a fraction of the time on any connection.
  */
 async function optimizeImageIfNeeded(
   file: File,
-  folder: 'profile' | 'cv' | 'certificates'
+  folder: UploadFolder
 ): Promise<File> {
   if (
     !file.type.startsWith('image/') ||
@@ -97,7 +99,7 @@ async function optimizeImageIfNeeded(
 
 export async function uploadAssetWithProgress(
   file: File,
-  folder: 'profile' | 'cv' | 'certificates',
+  folder: UploadFolder,
   onProgress: (info: UploadProgressInfo) => void
 ): Promise<string> {
   if (!supabase) {
