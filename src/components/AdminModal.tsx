@@ -63,7 +63,7 @@ interface AdminModalProps {
 }
 
 type AdminTab = 'overview' | 'visitors' | 'messages' | 'projects' | 'certificates' | 'settings';
-type SettingsSection = 'profile' | 'photo' | 'cv' | 'about' | 'socials' | 'skills' | 'copy';
+type SettingsSection = 'profile' | 'photo' | 'cv' | 'about' | 'experience' | 'socials' | 'skills' | 'copy';
 
 const FONT = 'font-sans';
 
@@ -1770,6 +1770,7 @@ export function AdminModal({
                             ['photo', 'Foto'],
                             ['cv', 'CV'],
                             ['about', 'Tentang'],
+                            ['experience', 'Perjalanan'],
                             ['socials', 'Sosial'],
                             ['skills', 'Skill'],
                             ['copy', 'Teks Website'],
@@ -2051,6 +2052,130 @@ export function AdminModal({
                                 </div>
                               ))}
                             </div>
+                          </div>
+                        </div>
+                        )}
+
+                        {settingsSection === 'experience' && (
+                        <div className="space-y-4 rounded-2xl border border-[#303133] bg-[#151617] p-5">
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                              <h3 className="text-sm font-medium text-[#F5F5F3]">
+                                Pengalaman &amp; Perjalanan
+                              </h3>
+                              <p className="mt-1 text-[11px] text-[#777875]">
+                                Tambah, ubah, atau hapus daftar pengalaman &amp; perjalanan, lalu klik Simpan Pengaturan.
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setSettingsDraft({
+                                  ...settingsDraft,
+                                  experience: [
+                                    ...(settingsDraft.experience ?? []),
+                                    {
+                                      period: '2026',
+                                      category: 'Pengalaman',
+                                      role: '',
+                                      organization: '',
+                                      summary: '',
+                                    },
+                                  ],
+                                })
+                              }
+                              className="inline-flex items-center gap-1.5 rounded-full border border-[#303133] px-3 py-1.5 text-xs font-medium text-[#F5F5F3] hover:border-[#F5F5F3]"
+                            >
+                              <Plus className="h-3.5 w-3.5" />
+                              Tambah Perjalanan
+                            </button>
+                          </div>
+
+                          <div className="space-y-4">
+                            {(settingsDraft.experience ?? []).map((item, idx) => (
+                              <div
+                                key={idx}
+                                className="space-y-3 rounded-xl border border-[#303133] bg-[#1B1C1E] p-4"
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-xs font-semibold text-[#A5A5A3]">
+                                    Item #{idx + 1}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const next = (settingsDraft.experience ?? []).filter(
+                                        (_, i) => i !== idx
+                                      );
+                                      setSettingsDraft({ ...settingsDraft, experience: next });
+                                    }}
+                                    className="inline-flex items-center gap-1 rounded-lg border border-[#303133] px-2.5 py-1 text-xs text-red-400 hover:border-red-400"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                    Hapus
+                                  </button>
+                                </div>
+
+                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                  <input
+                                    type="text"
+                                    value={item.period}
+                                    onChange={(e) => {
+                                      const next = [...(settingsDraft.experience ?? [])];
+                                      next[idx] = { ...next[idx], period: e.target.value };
+                                      setSettingsDraft({ ...settingsDraft, experience: next });
+                                    }}
+                                    placeholder="Periode (misal: Saat Ini / 2025)"
+                                    className={`${INPUT} mt-0`}
+                                  />
+                                  <input
+                                    type="text"
+                                    value={item.category}
+                                    onChange={(e) => {
+                                      const next = [...(settingsDraft.experience ?? [])];
+                                      next[idx] = { ...next[idx], category: e.target.value };
+                                      setSettingsDraft({ ...settingsDraft, experience: next });
+                                    }}
+                                    placeholder="Kategori (misal: Pendidikan / Usaha)"
+                                    className={`${INPUT} mt-0`}
+                                  />
+                                  <input
+                                    type="text"
+                                    value={item.role}
+                                    onChange={(e) => {
+                                      const next = [...(settingsDraft.experience ?? [])];
+                                      next[idx] = { ...next[idx], role: e.target.value };
+                                      setSettingsDraft({ ...settingsDraft, experience: next });
+                                    }}
+                                    placeholder="Peran / Judul"
+                                    className={`${INPUT} mt-0`}
+                                  />
+                                  <input
+                                    type="text"
+                                    value={item.organization}
+                                    onChange={(e) => {
+                                      const next = [...(settingsDraft.experience ?? [])];
+                                      next[idx] = { ...next[idx], organization: e.target.value };
+                                      setSettingsDraft({ ...settingsDraft, experience: next });
+                                    }}
+                                    placeholder="Organisasi / Institusi"
+                                    className={`${INPUT} mt-0`}
+                                  />
+                                </div>
+
+                                <textarea
+                                  rows={2}
+                                  value={item.summary}
+                                  onChange={(e) => {
+                                    const next = [...(settingsDraft.experience ?? [])];
+                                    next[idx] = { ...next[idx], summary: e.target.value };
+                                    setSettingsDraft({ ...settingsDraft, experience: next });
+                                  }}
+                                  placeholder="Deskripsi singkat..."
+                                  className={`${INPUT} mt-0`}
+                                />
+                              </div>
+                            ))}
                           </div>
                         </div>
                         )}

@@ -1,12 +1,40 @@
-﻿import { motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { UI_COPY, type Lang } from '../data/i18n';
-import { EXPERIENCE } from '../data/portfolio';
+import { EXPERIENCE, type ExperienceItem } from '../data/portfolio';
 
 interface ExperienceProps {
   lang: Lang;
+  experience?: ExperienceItem[];
 }
 
-const EXPERIENCE_ID: { period: string; category: string; role: string; organization: string; summary: string }[] = [
+const DEFAULT_EN_EXPERIENCE: ExperienceItem[] = [
+  {
+    period: 'Present',
+    category: 'Venture',
+    role: 'Founder & Software Developer',
+    organization: 'CLEVONEXT',
+    summary:
+      'Building personal software products, web platforms, and exploring digital product design.',
+  },
+  {
+    period: 'Ongoing',
+    category: 'Education',
+    role: 'Informatics Engineering Student',
+    organization: '[University / Institution Name]',
+    summary:
+      '[Placeholder — Add your academic focus, coursework highlights, or campus tech community involvement.]',
+  },
+  {
+    period: 'Timeline',
+    category: 'Competitions & Projects',
+    role: '[Placeholder — Competition / Program Role]',
+    organization: '[Event / Organization]',
+    summary:
+      '[Placeholder — Add verified technology competitions, community programs, or collaborative project milestones.]',
+  },
+];
+
+const EXPERIENCE_ID: ExperienceItem[] = [
   {
     period: 'Saat Ini',
     category: 'Usaha & Karya',
@@ -33,9 +61,20 @@ const EXPERIENCE_ID: { period: string; category: string; role: string; organizat
   },
 ];
 
-export function Experience({ lang }: ExperienceProps) {
+export function Experience({ lang, experience }: ExperienceProps) {
   const copy = UI_COPY[lang].experience;
-  const items = lang === 'id' ? EXPERIENCE_ID : EXPERIENCE;
+  const source = experience ?? EXPERIENCE;
+
+  const isUntouchedDefault =
+    source.length === DEFAULT_EN_EXPERIENCE.length &&
+    source.every(
+      (item, i) =>
+        item.role === DEFAULT_EN_EXPERIENCE[i]?.role &&
+        item.organization === DEFAULT_EN_EXPERIENCE[i]?.organization &&
+        item.summary === DEFAULT_EN_EXPERIENCE[i]?.summary
+    );
+
+  const items = lang === 'id' && isUntouchedDefault ? EXPERIENCE_ID : source;
 
   return (
     <section
@@ -51,44 +90,54 @@ export function Experience({ lang }: ExperienceProps) {
           </h2>
         </div>
 
-        <ol className="relative border-l border-[#E5E3DD] pl-6 dark:border-[#303133] sm:pl-8">
-          {items.map((item, idx) => (
-            <motion.li
-              key={`${item.organization}-${idx}`}
-              initial={{ opacity: 1, y: 0 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: '-60px' }}
-              transition={{ duration: 0.4, delay: idx * 0.05 }}
-              className="relative pb-9 last:pb-0"
-            >
-              <span
-                className="absolute top-1.5 -left-[29px] h-2.5 w-2.5 rounded-full border-2 border-[#F6F5F1] bg-[#191919] dark:border-[#0D0E0F] dark:bg-[#F5F5F3] sm:-left-[37px]"
-                aria-hidden="true"
-              />
-              <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-12 sm:gap-6">
-                <div className="sm:col-span-3">
-                  <p className="text-sm font-semibold text-[#191919] dark:text-[#F5F5F3]">
-                    {item.period}
-                  </p>
-                  <span className="mt-0.5 block text-xs font-medium text-[#686868] dark:text-[#A5A5A3]">
-                    {item.category}
-                  </span>
+        {items.length === 0 ? (
+          <div className="flex min-h-[160px] flex-col items-center justify-center rounded-2xl border border-dashed border-[#C9C6BE] bg-[#FFFFFF] px-6 py-10 text-center dark:border-[#303133] dark:bg-[#1B1C1E]">
+            <p className="text-sm text-[#686868] dark:text-[#A5A5A3]">
+              {lang === 'id'
+                ? 'Belum ada data perjalanan. Tambahkan melalui Panel Admin.'
+                : 'No experience entries yet. Add them via the Admin Panel.'}
+            </p>
+          </div>
+        ) : (
+          <ol className="relative border-l border-[#E5E3DD] pl-6 dark:border-[#303133] sm:pl-8">
+            {items.map((item, idx) => (
+              <motion.li
+                key={`${item.organization}-${idx}`}
+                initial={{ opacity: 1, y: 0 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: '-60px' }}
+                transition={{ duration: 0.4, delay: idx * 0.05 }}
+                className="relative pb-9 last:pb-0"
+              >
+                <span
+                  className="absolute top-1.5 -left-[29px] h-2.5 w-2.5 rounded-full border-2 border-[#F6F5F1] bg-[#191919] dark:border-[#0D0E0F] dark:bg-[#F5F5F3] sm:-left-[37px]"
+                  aria-hidden="true"
+                />
+                <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-12 sm:gap-6">
+                  <div className="sm:col-span-3">
+                    <p className="text-sm font-semibold text-[#191919] dark:text-[#F5F5F3]">
+                      {item.period}
+                    </p>
+                    <span className="mt-0.5 block text-xs font-medium text-[#686868] dark:text-[#A5A5A3]">
+                      {item.category}
+                    </span>
+                  </div>
+                  <div className="sm:col-span-9">
+                    <h3 className="text-lg font-semibold tracking-[-0.01em] text-[#191919] dark:text-[#F5F5F3]">
+                      {item.role}
+                    </h3>
+                    <p className="mt-0.5 text-sm text-[#686868] dark:text-[#A5A5A3]">
+                      {item.organization}
+                    </p>
+                    <p className="mt-2 text-[15px] leading-relaxed text-[#686868] dark:text-[#A5A5A3]">
+                      {item.summary}
+                    </p>
+                  </div>
                 </div>
-                <div className="sm:col-span-9">
-                  <h3 className="text-lg font-semibold tracking-[-0.01em] text-[#191919] dark:text-[#F5F5F3]">
-                    {item.role}
-                  </h3>
-                  <p className="mt-0.5 text-sm text-[#686868] dark:text-[#A5A5A3]">
-                    {item.organization}
-                  </p>
-                  <p className="mt-2 text-[15px] leading-relaxed text-[#686868] dark:text-[#A5A5A3]">
-                    {item.summary}
-                  </p>
-                </div>
-              </div>
-            </motion.li>
-          ))}
-        </ol>
+              </motion.li>
+            ))}
+          </ol>
+        )}
       </div>
     </section>
   );

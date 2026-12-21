@@ -129,6 +129,7 @@ export default function App() {
           socials: raw.socials ?? defaults.socials,
           skillGroups: raw.skillGroups ?? defaults.skillGroups,
           techBadges: raw.techBadges ?? defaults.techBadges,
+          experience: Array.isArray(raw.experience) ? raw.experience : defaults.experience,
           deletedProjectSlugs: Array.isArray(raw.deletedProjectSlugs) ? raw.deletedProjectSlugs : [],
           copy: raw.copy ?? defaults.copy,
         };
@@ -268,7 +269,7 @@ export default function App() {
               <About lang={lang} about={portfolioSettings.about} />
               <Projects lang={lang} projects={projects} onSelectProject={(project) => setSelectedProjectSlug(project.slug)} />
               <Skills lang={lang} />
-              <Experience lang={lang} />
+              <Experience lang={lang} experience={portfolioSettings.experience} />
               <Achievements lang={lang} certificates={certificates} />
               <Contact lang={lang} />
             </>
