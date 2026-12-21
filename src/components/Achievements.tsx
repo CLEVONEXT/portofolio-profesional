@@ -100,6 +100,7 @@ export function Achievements({ lang, certificates }: AchievementsProps) {
                     label={`${item.category} Documentation`}
                     aspectClass="aspect-[16/10]"
                     roundedClass="rounded-xl"
+                    fit="contain"
                   />
 
                   <div className="mt-4 flex items-center justify-between gap-3">
@@ -246,13 +247,22 @@ export function Achievements({ lang, certificates }: AchievementsProps) {
               </div>
 
               <div className="mt-5">
-                <PlaceholderFrame
-                  src={selected.imageSrc}
-                  alt={selected.title}
-                  label={`${selected.category} Documentation`}
-                  aspectClass="aspect-[16/10]"
-                  roundedClass="rounded-xl"
-                />
+                {selected.imageSrc ? (
+                  <div className="overflow-hidden rounded-xl border border-[#E5E3DD] bg-[#F6F5F1] p-2 dark:border-[#303133] dark:bg-[#0D0E0F]">
+                    <img
+                      src={selected.imageSrc}
+                      alt={selected.title}
+                      className="mx-auto max-h-[65vh] w-full rounded-lg object-contain"
+                    />
+                  </div>
+                ) : (
+                  <PlaceholderFrame
+                    alt={selected.title}
+                    label={`${selected.category} Documentation`}
+                    aspectClass="aspect-[16/10]"
+                    roundedClass="rounded-xl"
+                  />
+                )}
               </div>
 
               {selected.note && (

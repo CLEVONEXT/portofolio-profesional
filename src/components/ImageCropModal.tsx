@@ -31,6 +31,16 @@ export function ImageCropModal({
   const [rotation, setRotation] = useState<number>(0);
   const [offset, setOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [processing, setProcessing] = useState(false);
+  const [winSize, setWinSize] = useState<{ w: number; h: number }>(() => ({
+    w: typeof window !== 'undefined' ? window.innerWidth : 1024,
+    h: typeof window !== 'undefined' ? window.innerHeight : 768,
+  }));
+
+  useEffect(() => {
+    const onResize = () => setWinSize({ w: window.innerWidth, h: window.innerHeight });
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   const viewportRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{ active: boolean; startX: number; startY: number; origX: number; origY: number }>({
@@ -73,9 +83,9 @@ export function ImageCropModal({
   const selectedRatio = ASPECT_OPTIONS.find((o) => o.id === aspect)?.ratio;
   const boxRatio = selectedRatio ?? effectiveImgW / Math.max(1, effectiveImgH);
 
-  // Viewport box dimensions (max 420px wide, max 340px tall)
-  const maxW = 420;
-  const maxH = 340;
+  // Responsive viewport box dimensions so it always fits mobile and desktop screens
+  const maxW = Math.max(220, Math.min(420, winSize.w - 96));
+  const maxH = Math.max(180, Math.min(340, winSize.h - 340));
   let boxW = maxW;
   let boxH = boxW / boxRatio;
   if (boxH > maxH) {
@@ -194,7 +204,7 @@ export function ImageCropModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg rounded-2xl border border-[#303133] bg-[#1B1C1E] p-5 text-[#F5F5F3] shadow-2xl"
+        className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[#303133] bg-[#1B1C1E] p-4 text-[#F5F5F3] shadow-2xl sm:p-5"
       >
         <div className="flex items-center justify-between border-b border-[#303133] pb-3">
           <div>

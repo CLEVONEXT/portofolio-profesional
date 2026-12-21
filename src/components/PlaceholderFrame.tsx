@@ -7,6 +7,7 @@ interface PlaceholderFrameProps {
   label: string;
   aspectClass: string;
   roundedClass?: string;
+  fit?: 'cover' | 'contain';
 }
 
 /**
@@ -19,6 +20,7 @@ export function PlaceholderFrame({
   label,
   aspectClass,
   roundedClass = 'rounded-xl',
+  fit = 'cover',
 }: PlaceholderFrameProps) {
   const [failed, setFailed] = useState(false);
 
@@ -29,14 +31,16 @@ export function PlaceholderFrame({
   if (src && !failed) {
     return (
       <div
-        className={`relative overflow-hidden border border-[#E5E3DD] bg-[#ECEBE6] dark:border-[#303133] dark:bg-[#1B1C1E] ${roundedClass} ${aspectClass}`}
+        className={`relative w-full overflow-hidden border border-[#E5E3DD] bg-[#ECEBE6] dark:border-[#303133] dark:bg-[#151617] ${roundedClass} ${aspectClass}`}
       >
         <img
           src={src}
           alt={alt}
           loading="lazy"
           onError={() => setFailed(true)}
-          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+          className={`h-full w-full transition-transform duration-500 ${
+            fit === 'contain' ? 'object-contain p-1.5' : 'object-cover group-hover:scale-[1.02]'
+          }`}
         />
       </div>
     );
@@ -46,7 +50,7 @@ export function PlaceholderFrame({
     <div
       role="img"
       aria-label={alt}
-      className={`relative flex flex-col items-center justify-center overflow-hidden border border-[#E5E3DD] bg-[#ECEBE6] p-6 text-center text-[#686868] dark:border-[#303133] dark:bg-[#1B1C1E] dark:text-[#A5A5A3] ${roundedClass} ${aspectClass}`}
+      className={`relative flex w-full flex-col items-center justify-center overflow-hidden border border-[#E5E3DD] bg-[#ECEBE6] p-6 text-center text-[#686868] dark:border-[#303133] dark:bg-[#1B1C1E] dark:text-[#A5A5A3] ${roundedClass} ${aspectClass}`}
     >
       <div className="flex h-11 w-11 items-center justify-center rounded-full border border-[#E5E3DD] bg-[#FFFFFF] dark:border-[#303133] dark:bg-[#151617]">
         <ImageIcon className="h-4 w-4 opacity-70" aria-hidden="true" />

@@ -123,6 +123,7 @@ export function ProjectDetail({ lang, project, onBack }: ProjectDetailProps) {
                 label={currentSlide.label}
                 aspectClass="aspect-[16/9]"
                 roundedClass="rounded-2xl"
+                fit="contain"
               />
 
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E5E3DD] bg-[#FFFFFF] p-3 dark:border-[#303133] dark:bg-[#1B1C1E]">
@@ -177,6 +178,7 @@ export function ProjectDetail({ lang, project, onBack }: ProjectDetailProps) {
               label={`${project.title} Preview`}
               aspectClass="aspect-[16/9]"
               roundedClass="rounded-2xl"
+              fit="contain"
             />
           )}
         </div>
