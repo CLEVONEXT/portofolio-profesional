@@ -6,8 +6,36 @@ interface ExperienceProps {
   lang: Lang;
 }
 
+const EXPERIENCE_ID: { period: string; category: string; role: string; organization: string; summary: string }[] = [
+  {
+    period: 'Saat Ini',
+    category: 'Usaha & Karya',
+    role: 'Founder & Software Developer',
+    organization: 'CLEVONEXT',
+    summary:
+      'Membangun produk perangkat lunak pribadi, platform web, dan mengeksplorasi desain produk digital.',
+  },
+  {
+    period: 'Berlangsung',
+    category: 'Pendidikan',
+    role: 'Mahasiswa Teknik Informatika',
+    organization: '[Nama Universitas / Institusi]',
+    summary:
+      '[Placeholder — Tambahkan fokus akademik, mata kuliah unggulan, atau keterlibatan komunitas teknologi kampus.]',
+  },
+  {
+    period: 'Linimasa',
+    category: 'Kompetisi & Proyek',
+    role: '[Placeholder — Peran Kompetisi / Program]',
+    organization: '[Acara / Organisasi]',
+    summary:
+      '[Placeholder — Tambahkan kompetisi teknologi terverifikasi, program komunitas, atau pencapaian proyek kolaboratif.]',
+  },
+];
+
 export function Experience({ lang }: ExperienceProps) {
   const copy = UI_COPY[lang].experience;
+  const items = lang === 'id' ? EXPERIENCE_ID : EXPERIENCE;
 
   return (
     <section
@@ -24,7 +52,7 @@ export function Experience({ lang }: ExperienceProps) {
         </div>
 
         <ol className="relative border-l border-[#E5E3DD] pl-6 dark:border-[#303133] sm:pl-8">
-          {EXPERIENCE.map((item, idx) => (
+          {items.map((item, idx) => (
             <motion.li
               key={`${item.organization}-${idx}`}
               initial={{ opacity: 1, y: 0 }}

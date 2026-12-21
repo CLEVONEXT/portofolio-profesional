@@ -194,8 +194,24 @@ export function Navbar({
             <button
               type="button"
               onClick={onToggleTheme}
-              aria-label={theme === 'light' ? 'Mode gelap' : 'Mode cerah'}
-              title={theme === 'light' ? 'Mode gelap' : 'Mode cerah'}
+              aria-label={
+                lang === 'id'
+                  ? theme === 'light'
+                    ? 'Mode gelap'
+                    : 'Mode cerah'
+                  : theme === 'light'
+                    ? 'Dark mode'
+                    : 'Light mode'
+              }
+              title={
+                lang === 'id'
+                  ? theme === 'light'
+                    ? 'Mode gelap'
+                    : 'Mode cerah'
+                  : theme === 'light'
+                    ? 'Dark mode'
+                    : 'Light mode'
+              }
               className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#E5E3DD] bg-[#FFFFFF]/70 text-[#191919] transition-colors hover:border-[#191919] dark:border-[#303133] dark:bg-[#1B1C1E]/70 dark:text-[#F5F5F3] dark:hover:border-[#F5F5F3]"
             >
               {theme === 'light' ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
@@ -204,7 +220,11 @@ export function Navbar({
             <button
               type="button"
               onClick={onToggleLang}
-              aria-label="Ganti bahasa English / Indonesia"
+              aria-label={
+                lang === 'id'
+                  ? 'Ganti bahasa English / Indonesia'
+                  : 'Switch language English / Indonesian'
+              }
               className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#E5E3DD] bg-[#FFFFFF]/70 px-3 text-xs font-semibold text-[#191919] transition-colors hover:border-[#191919] dark:border-[#303133] dark:bg-[#1B1C1E]/70 dark:text-[#F5F5F3] dark:hover:border-[#F5F5F3]"
             >
               <Languages className="h-3.5 w-3.5" />
@@ -250,7 +270,11 @@ export function Navbar({
             <button
               type="button"
               onClick={onToggleLang}
-              aria-label="Ganti bahasa English / Indonesia"
+              aria-label={
+                lang === 'id'
+                  ? 'Ganti bahasa English / Indonesia'
+                  : 'Switch language English / Indonesian'
+              }
               className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#E5E3DD] bg-[#FFFFFF]/70 px-3 text-xs font-semibold text-[#191919] dark:border-[#303133] dark:bg-[#1B1C1E]/70 dark:text-[#F5F5F3]"
             >
               <Languages className="h-3.5 w-3.5" />

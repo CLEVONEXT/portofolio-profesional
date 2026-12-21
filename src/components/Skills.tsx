@@ -141,7 +141,11 @@ export function Skills({ lang }: SkillsProps) {
             <ul className="mt-4 space-y-2.5 text-sm text-[#686868] dark:text-[#A5A5A3]">
               <li className="flex items-center gap-2">
                 <BookOpen className={REPO_ICON} aria-hidden="true" />
-                <span>Informatics Engineering Student</span>
+                <span>
+                  {lang === 'id'
+                    ? 'Mahasiswa Teknik Informatika'
+                    : 'Informatics Engineering Student'}
+                </span>
               </li>
               <li className="flex items-center gap-2">
                 <MapPin className={REPO_ICON} aria-hidden="true" />
@@ -156,7 +160,8 @@ export function Skills({ lang }: SkillsProps) {
               <li className="flex items-center gap-2">
                 <Globe className={REPO_ICON} aria-hidden="true" />
                 <span>
-                  {matchedGroups.length} / {SKILL_GROUPS.length} skill domains
+                  {matchedGroups.length} / {SKILL_GROUPS.length}{' '}
+                  {lang === 'id' ? 'domain keahlian' : 'skill domains'}
                 </span>
               </li>
               {selectedTech && (

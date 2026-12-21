@@ -167,7 +167,7 @@ export function Achievements({ lang, certificates }: AchievementsProps) {
                   key={`${item.title}-${idx}`}
                   type="button"
                   onClick={() => scrollToCard(idx)}
-                  aria-label={`Lihat ${item.title}`}
+                  aria-label={lang === 'id' ? `Lihat ${item.title}` : `View ${item.title}`}
                   aria-selected={activeIndex === idx}
                   className={`h-1.5 rounded-full transition-all ${
                     activeIndex === idx
@@ -183,7 +183,7 @@ export function Achievements({ lang, certificates }: AchievementsProps) {
                 type="button"
                 onClick={() => scrollToCard(Math.max(0, activeIndex - 1))}
                 disabled={activeIndex === 0}
-                aria-label="Sertifikat sebelumnya"
+                aria-label={lang === 'id' ? 'Sertifikat sebelumnya' : 'Previous certificate'}
                 className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#E5E3DD] bg-[#FFFFFF] text-[#191919] disabled:opacity-40 dark:border-[#303133] dark:bg-[#1B1C1E] dark:text-[#F5F5F3]"
               >
                 <ChevronLeft className="h-4 w-4" />
@@ -192,7 +192,7 @@ export function Achievements({ lang, certificates }: AchievementsProps) {
                 type="button"
                 onClick={() => scrollToCard(Math.min(certificates.length - 1, activeIndex + 1))}
                 disabled={activeIndex === certificates.length - 1}
-                aria-label="Sertifikat berikutnya"
+                aria-label={lang === 'id' ? 'Sertifikat berikutnya' : 'Next certificate'}
                 className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#E5E3DD] bg-[#FFFFFF] text-[#191919] disabled:opacity-40 dark:border-[#303133] dark:bg-[#1B1C1E] dark:text-[#F5F5F3]"
               >
                 <ChevronRight className="h-4 w-4" />

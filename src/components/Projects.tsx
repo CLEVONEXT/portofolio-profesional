@@ -158,7 +158,7 @@ export function Projects({ lang, projects, onSelectProject }: ProjectsProps) {
                   key={project.slug}
                   type="button"
                   onClick={() => scrollToCard(idx)}
-                  aria-label={`Lihat ${project.title}`}
+                  aria-label={lang === 'id' ? `Lihat ${project.title}` : `View ${project.title}`}
                   aria-selected={activeIndex === idx}
                   className={`h-1.5 rounded-full transition-all ${
                     activeIndex === idx
@@ -174,7 +174,7 @@ export function Projects({ lang, projects, onSelectProject }: ProjectsProps) {
                 type="button"
                 onClick={() => scrollToCard(Math.max(0, activeIndex - 1))}
                 disabled={activeIndex === 0}
-                aria-label="Proyek sebelumnya"
+                aria-label={lang === 'id' ? 'Proyek sebelumnya' : 'Previous project'}
                 className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#E5E3DD] bg-[#FFFFFF] text-[#191919] disabled:opacity-40 dark:border-[#303133] dark:bg-[#1B1C1E] dark:text-[#F5F5F3]"
               >
                 <ChevronLeft className="h-4 w-4" />
@@ -183,7 +183,7 @@ export function Projects({ lang, projects, onSelectProject }: ProjectsProps) {
                 type="button"
                 onClick={() => scrollToCard(Math.min(allOrdered.length - 1, activeIndex + 1))}
                 disabled={activeIndex === allOrdered.length - 1}
-                aria-label="Proyek berikutnya"
+                aria-label={lang === 'id' ? 'Proyek berikutnya' : 'Next project'}
                 className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#E5E3DD] bg-[#FFFFFF] text-[#191919] disabled:opacity-40 dark:border-[#303133] dark:bg-[#1B1C1E] dark:text-[#F5F5F3]"
               >
                 <ChevronRight className="h-4 w-4" />

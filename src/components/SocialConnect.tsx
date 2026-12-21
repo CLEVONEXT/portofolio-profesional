@@ -47,7 +47,9 @@ export function SocialConnect({ lang }: SocialConnectProps) {
       <div className="mx-auto max-w-6xl px-5 py-6 sm:px-6 lg:px-8">
         <div className="mb-4 flex items-center justify-between gap-4">
           <span className="text-sm font-semibold text-[#191919] dark:text-[#F5F5F3]">{label}</span>
-          <span className="text-xs text-[#686868] dark:text-[#A5A5A3]">{SITE.socials.length} channels</span>
+          <span className="text-xs text-[#686868] dark:text-[#A5A5A3]">
+            {SITE.socials.length} {lang === 'id' ? 'kanal' : 'channels'}
+          </span>
         </div>
 
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">

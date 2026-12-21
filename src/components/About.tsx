@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { UI_COPY, type Lang } from '../data/i18n';
-import type { PortfolioSettings } from '../data/portfolio';
+import { ABOUT_CONTENT, type PortfolioSettings } from '../data/portfolio';
 
 interface AboutProps {
   lang: Lang;
@@ -9,12 +9,29 @@ interface AboutProps {
 
 export function About({ lang, about }: AboutProps) {
   const copy = UI_COPY[lang].about;
-  const highlights =
-    about.highlights && about.highlights.length > 0 ? about.highlights : copy.highlights;
 
-  const headline = about.headline?.trim() || `${copy.headlineStart} ${copy.headlineItalic}`;
-  const intro = about.intro?.trim() || copy.intro;
-  const journey = about.journey?.trim() || copy.journey;
+  const isDefaultHeadline =
+    !about.headline?.trim() || about.headline.trim() === ABOUT_CONTENT.headline;
+  const isDefaultIntro = !about.intro?.trim() || about.intro.trim() === ABOUT_CONTENT.intro;
+  const isDefaultJourney =
+    !about.journey?.trim() || about.journey.trim() === ABOUT_CONTENT.journey;
+
+  const isDefaultHighlights =
+    !about.highlights ||
+    about.highlights.length === 0 ||
+    (about.highlights.length === ABOUT_CONTENT.highlights.length &&
+      about.highlights.every(
+        (h, i) =>
+          h.label === ABOUT_CONTENT.highlights[i]?.label &&
+          h.value === ABOUT_CONTENT.highlights[i]?.value
+      ));
+
+  const headline = isDefaultHeadline
+    ? `${copy.headlineStart} ${copy.headlineItalic}`
+    : about.headline;
+  const intro = isDefaultIntro ? copy.intro : about.intro;
+  const journey = isDefaultJourney ? copy.journey : about.journey;
+  const highlights = isDefaultHighlights ? copy.highlights : about.highlights;
 
   return (
     <section
