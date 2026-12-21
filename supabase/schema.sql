@@ -7,8 +7,8 @@ values (
   'portfolio-assets',
   'portfolio-assets',
   true,
-  5242880,
-  array['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+  10485760,
+  array['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf']
 )
 on conflict (id) do update set
   public = excluded.public,

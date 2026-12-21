@@ -12,7 +12,6 @@ import {
   LockKeyhole,
   LogOut,
   Mail,
-  Menu,
   MousePointerClick,
   Plus,
   Save,
@@ -103,7 +102,6 @@ export function AdminModal({
   }, [authError]);
 
   const [tab, setTab] = useState<AdminTab>('overview');
-  const [drawerOpen, setDrawerOpen] = useState(false);
   const [visitors, setVisitors] = useState<VisitorRow[]>([]);
   const [totalVisitors, setTotalVisitors] = useState<number>(0);
   const [messages, setMessages] = useState<MessageRow[]>([]);
@@ -136,6 +134,7 @@ export function AdminModal({
   const [certificateUploadLoading, setCertificateUploadLoading] = useState(false);
   const [certificateUploadError, setCertificateUploadError] = useState('');
   const [certificateMessage, setCertificateMessage] = useState('');
+  const [confirmDelete, setConfirmDelete] = useState<{ type: 'project' | 'certificate' | 'message'; id: string } | null>(null);
 
   useEffect(() => {
     if (isCreatingCertificate) return;
@@ -207,13 +206,12 @@ export function AdminModal({
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (drawerOpen) setDrawerOpen(false);
-        else onClose();
+        onClose();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose, drawerOpen]);
+  }, [open, onClose]);
 
   const todayPrefix = useMemo(() => new Date().toISOString().slice(0, 10), []);
   const todayVisitors = visitors.filter((v) => v.visited_at?.startsWith(todayPrefix)).length;
@@ -347,25 +345,58 @@ export function AdminModal({
     setSaveMessage('Saved to Supabase successfully.');
   };
 
-  const handleDelete = async () => {
-    if (!draft || !supabase || isCreating) return;
+  const handleDelete = async (slugOverride?: string) => {
+    const targetSlug = slugOverride ?? draft?.slug;
+    if (!targetSlug || !supabase) return;
     setSaving(true);
-    const { error } = await supabase.from('portfolio_projects').delete().eq('slug', draft.slug);
+    const { error } = await supabase.from('portfolio_projects').delete().eq('slug', targetSlug);
     setSaving(false);
     if (error) {
       setSaveError(`Delete error: ${error.message}`);
       return;
     }
-    onDeleteProject(draft.slug);
-    const remaining = projects.filter((p) => p.slug !== draft.slug);
+    onDeleteProject(targetSlug);
+    const remaining = projects.filter((p) => p.slug !== targetSlug);
     if (remaining[0]) setSelectedSlug(remaining[0].slug);
+    else setSelectedSlug('');
     setSaveMessage('Project removed.');
   };
 
   const handleDeleteMessage = async (id: string) => {
+    setConfirmDelete(null);
     if (!supabase) return;
     const { error } = await supabase.from('portfolio_messages').delete().eq('id', id);
     if (!error) setMessages((prev) => prev.filter((m) => m.id !== id));
+  };
+
+  const handleDeleteProjectBySlug = async (slug: string) => {
+    setConfirmDelete(null);
+    if (draft?.slug === slug) {
+      setIsCreating(false);
+    }
+    await handleDelete(slug);
+  };
+
+  const handleDeleteCertificateById = async (id: string) => {
+    setConfirmDelete(null);
+    if (!supabase) return;
+    setSaving(true);
+    const { error } = await supabase
+      .from('portfolio_certificates')
+      .delete()
+      .eq('id', id);
+    setSaving(false);
+    if (error) {
+      setCertificateUploadError(error.message);
+      return;
+    }
+    const next = certificates.filter((item) => item.id !== id);
+    onCertificatesChange(next);
+    if (certificateDraft?.id === id) {
+      setIsCreatingCertificate(false);
+      setSelectedCertificateId(next[0]?.id ?? '');
+      setCertificateDraft(next[0] ?? null);
+    }
   };
 
   const startNewCertificate = () => {
@@ -562,13 +593,12 @@ export function AdminModal({
     setCvUploadProgress(null);
     try {
       const publicUrl = await uploadAssetWithProgress(file, 'cv', setCvUploadProgress);
-      const extension = isPdf ? 'pdf' : 'webp';
       setSettingsDraft((current) => ({
         ...current,
         profile: {
           ...current.profile,
           cvUrl: publicUrl,
-          cvFileName: file.name || `CV-M-Arsyil-Afif-Madani.${extension}`,
+          cvFileName: file.name || 'CV-M-Arsyil-Afif-Madani.webp',
         },
       }));
     } catch (err) {
@@ -591,7 +621,6 @@ export function AdminModal({
 
   const selectTab = (next: AdminTab) => {
     setTab(next);
-    setDrawerOpen(false);
   };
 
   return (
@@ -660,72 +689,8 @@ export function AdminModal({
             </aside>
           )}
 
-          {/* Mobile drawer */}
-          <AnimatePresence>
-            {drawerOpen && session && (
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="fixed inset-0 z-10 bg-black/60 lg:hidden"
-                onClick={() => setDrawerOpen(false)}
-              >
-                <motion.aside
-                  initial={{ x: -280 }}
-                  animate={{ x: 0 }}
-                  exit={{ x: -280 }}
-                  transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-                  onClick={(e) => e.stopPropagation()}
-                  className="flex h-full w-64 flex-col border-r border-[#303133] bg-[#151617]"
-                >
-                  <div className="flex items-center justify-between px-5 py-5">
-                    <span className="text-sm font-semibold">CLEVONEXT Admin</span>
-                    <button
-                      type="button"
-                      onClick={() => setDrawerOpen(false)}
-                      aria-label="Close navigation"
-                      className="rounded-lg p-1.5 text-[#A5A5A3] hover:text-[#F5F5F3]"
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
-                  </div>
-                  <nav aria-label="Admin sections" className="flex-1 space-y-1 px-3">
-                    {tabs.map((item) => {
-                      const Icon = item.icon;
-                      const active = tab === item.id;
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => selectTab(item.id)}
-                          className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${active
-                              ? 'bg-[#222325] text-[#F5F5F3]'
-                              : 'text-[#A5A5A3] hover:bg-[#1B1C1E] hover:text-[#F5F5F3]'
-                            }`}
-                        >
-                          <Icon className="h-4 w-4" aria-hidden="true" />
-                          {item.label}
-                        </button>
-                      );
-                    })}
-                  </nav>
-                  <div className="space-y-2 border-t border-[#303133] p-3">
-                    <button
-                      type="button"
-                      onClick={handleLogout}
-                      className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-[#A5A5A3] hover:text-[#F5F5F3]"
-                    >
-                      <LogOut className="h-4 w-4" aria-hidden="true" />
-                      Sign Out
-                    </button>
-                  </div>
-                </motion.aside>
-              </motion.div>
-            )}
-          </AnimatePresence>
-
           {/* Main area */}
-          <div className="flex min-w-0 flex-1 flex-col">
+          <div className="relative flex min-w-0 flex-1 flex-col">
             {!session && (
               <header className="flex items-center justify-between gap-3 border-b border-[#303133] bg-[#151617] px-4 py-3 sm:px-6">
                 <div className="flex min-w-0 items-center gap-2">
@@ -746,16 +711,6 @@ export function AdminModal({
             {session && (
             <header className="flex items-center justify-between gap-3 border-b border-[#303133] bg-[#151617] px-4 py-3 sm:px-6">
               <div className="flex min-w-0 items-center gap-3">
-                {session && (
-                  <button
-                    type="button"
-                    onClick={() => setDrawerOpen(true)}
-                    aria-label="Open admin navigation"
-                    className="rounded-lg border border-[#303133] p-2 text-[#A5A5A3] hover:text-[#F5F5F3] lg:hidden"
-                  >
-                    <Menu className="h-4 w-4" />
-                  </button>
-                )}
                 <div className="min-w-0">
                   <h2 id="admin-panel-title" className="truncate text-base font-semibold sm:text-lg">
                     {session ? activeTab.label : 'Admin Panel'}
@@ -767,16 +722,6 @@ export function AdminModal({
               </div>
 
               <div className="flex shrink-0 items-center gap-2">
-                {session && (
-                  <button
-                    type="button"
-                    onClick={handleLogout}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[#303133] px-3.5 py-1.5 text-xs font-medium text-[#F5F5F3] hover:border-[#F5F5F3] lg:hidden"
-                  >
-                    <LogOut className="h-3.5 w-3.5" />
-                    Sign Out
-                  </button>
-                )}
                 <button
                   type="button"
                   onClick={onClose}
@@ -789,7 +734,7 @@ export function AdminModal({
             </header>
             )}
 
-            <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+            <div className="flex-1 overflow-y-auto px-4 pt-6 pb-28 sm:px-6 lg:px-8 lg:pt-8 lg:pb-8">
               <div className="mx-auto w-full max-w-4xl">
                 {!isSupabaseConfigured ? (
                   <div className="mx-auto mt-6 max-w-md rounded-2xl border border-[#303133] bg-[#151617] p-6 text-sm text-[#A5A5A3]">
@@ -1112,39 +1057,78 @@ export function AdminModal({
                     {/* Projects */}
                     {tab === 'projects' && draft && (
                       <form onSubmit={handleSave} className="space-y-5">
-                        <div className="flex flex-wrap items-end justify-between gap-3">
-                          <div className="min-w-[200px] flex-1">
-                            <label
-                              htmlFor="admin-project-select"
-                              className="block text-xs font-medium text-[#A5A5A3]"
-                            >
+                        <div className="space-y-3">
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <label htmlFor="admin-project-select" className="block text-xs font-medium text-[#A5A5A3]">
                               Pilih Proyek
                             </label>
-                            <select
-                              id="admin-project-select"
-                              value={isCreating ? '' : selectedSlug}
-                              onChange={(e) => {
-                                setIsCreating(false);
-                                setSelectedSlug(e.target.value);
-                              }}
-                              className={INPUT}
+                            <button
+                              type="button"
+                              onClick={startNewProject}
+                              className="inline-flex items-center gap-1.5 rounded-full border border-[#303133] px-4 py-2 text-xs font-medium text-[#F5F5F3] hover:border-[#F5F5F3]"
                             >
-                              {projects.map((p) => (
-                                <option key={p.slug} value={p.slug}>
-                                  {p.title}
-                                </option>
-                              ))}
-                            </select>
+                              <Plus className="h-3.5 w-3.5" />
+                              Tambah Proyek
+                            </button>
                           </div>
-
-                          <button
-                            type="button"
-                            onClick={startNewProject}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-[#303133] px-4 py-2.5 text-xs font-medium text-[#F5F5F3] hover:border-[#F5F5F3]"
-                          >
-                            <Plus className="h-3.5 w-3.5" />
-                            Tambah Proyek
-                          </button>
+                          <div className="max-h-56 space-y-2 overflow-y-auto rounded-2xl border border-[#303133] bg-[#151617] p-2">
+                            {projects.map((p) => {
+                              const active = !isCreating && selectedSlug === p.slug;
+                              const confirming = confirmDelete?.type === 'project' && confirmDelete.id === p.slug;
+                              return (
+                                <div
+                                  key={p.slug}
+                                  className={`flex items-center gap-2 rounded-xl border p-2.5 ${active ? 'border-[#F5F5F3] bg-[#222325]' : 'border-[#303133] hover:border-[#777875]'}`}
+                                >
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setIsCreating(false);
+                                      setSelectedSlug(p.slug);
+                                    }}
+                                    className="min-w-0 flex-1 text-left"
+                                  >
+                                    <p className="truncate text-sm font-medium text-[#F5F5F3]">{p.title}</p>
+                                    <p className="mt-0.5 truncate text-xs text-[#777875]">
+                                      {p.category || 'Proyek'} · {p.year}
+                                    </p>
+                                  </button>
+                                  {confirming ? (
+                                    <span className="flex shrink-0 items-center gap-1.5">
+                                      <button
+                                        type="button"
+                                        onClick={() => void handleDeleteProjectBySlug(p.slug)}
+                                        disabled={saving}
+                                        className="rounded-full bg-red-500 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-red-400"
+                                      >
+                                        Hapus
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => setConfirmDelete(null)}
+                                        className="rounded-full border border-[#303133] px-2.5 py-1 text-[11px] text-[#A5A5A3] hover:text-[#F5F5F3]"
+                                      >
+                                        Batal
+                                      </button>
+                                    </span>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={() => setConfirmDelete({ type: 'project', id: p.slug })}
+                                      aria-label={`Hapus proyek ${p.title}`}
+                                      title="Hapus proyek"
+                                      className="shrink-0 rounded-lg border border-[#303133] p-2 text-[#A5A5A3] hover:border-red-400 hover:text-red-400"
+                                    >
+                                      <Trash2 className="h-3.5 w-3.5" />
+                                    </button>
+                                  )}
+                                </div>
+                              );
+                            })}
+                            {projects.length === 0 && (
+                              <p className="px-2 py-3 text-center text-xs text-[#777875]">Belum ada proyek.</p>
+                            )}
+                          </div>
                         </div>
 
                         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -1413,7 +1397,7 @@ export function AdminModal({
                           {!isCreating && (
                             <button
                               type="button"
-                              onClick={handleDelete}
+                              onClick={() => void handleDelete()}
                               disabled={saving}
                               className="inline-flex items-center gap-1.5 rounded-full border border-[#303133] px-4 py-2.5 text-xs font-medium text-red-400 hover:border-red-400"
                             >
@@ -1445,20 +1429,62 @@ export function AdminModal({
                             Sertifikat Baru
                           </button>
                           <div className="space-y-2">
-                            {certificates.map((item) => (
-                              <button
-                                type="button"
-                                key={item.id ?? item.title}
-                                onClick={() => {
-                                  setIsCreatingCertificate(false);
-                                  setSelectedCertificateId(item.id ?? '');
-                                }}
-                                className={`w-full rounded-xl border p-3 text-left ${selectedCertificateId === item.id ? 'border-[#F5F5F3] bg-[#222325]' : 'border-[#303133] hover:border-[#777875]'}`}
-                              >
-                                <p className="truncate text-sm font-medium">{item.title}</p>
-                                <p className="mt-1 text-xs text-[#777875]">{item.issuer || item.category}</p>
-                              </button>
-                            ))}
+                            {certificates.map((item) => {
+                              const certId = item.id ?? '';
+                              const confirming = confirmDelete?.type === 'certificate' && confirmDelete.id === certId;
+                              return (
+                                <div
+                                  key={item.id ?? item.title}
+                                  className={`flex items-center gap-2 rounded-xl border p-2.5 ${selectedCertificateId === item.id ? 'border-[#F5F5F3] bg-[#222325]' : 'border-[#303133] hover:border-[#777875]'}`}
+                                >
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setIsCreatingCertificate(false);
+                                      setSelectedCertificateId(item.id ?? '');
+                                    }}
+                                    className="min-w-0 flex-1 text-left"
+                                  >
+                                    <p className="truncate text-sm font-medium">{item.title}</p>
+                                    <p className="mt-0.5 truncate text-xs text-[#777875]">
+                                      {item.issuer || item.category}
+                                    </p>
+                                  </button>
+                                  {confirming ? (
+                                    <span className="flex shrink-0 items-center gap-1.5">
+                                      <button
+                                        type="button"
+                                        onClick={() => void handleDeleteCertificateById(certId)}
+                                        disabled={saving}
+                                        className="rounded-full bg-red-500 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-red-400"
+                                      >
+                                        Hapus
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => setConfirmDelete(null)}
+                                        className="rounded-full border border-[#303133] px-2.5 py-1 text-[11px] text-[#A5A5A3] hover:text-[#F5F5F3]"
+                                      >
+                                        Batal
+                                      </button>
+                                    </span>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={() => setConfirmDelete({ type: 'certificate', id: certId })}
+                                      aria-label={`Hapus sertifikat ${item.title}`}
+                                      title="Hapus sertifikat"
+                                      className="shrink-0 rounded-lg border border-[#303133] p-2 text-[#A5A5A3] hover:border-red-400 hover:text-red-400"
+                                    >
+                                      <Trash2 className="h-3.5 w-3.5" />
+                                    </button>
+                                  )}
+                                </div>
+                              );
+                            })}
+                            {certificates.length === 0 && (
+                              <p className="px-2 py-3 text-center text-xs text-[#777875]">Belum ada sertifikat.</p>
+                            )}
                           </div>
                         </aside>
 
@@ -1642,125 +1668,71 @@ export function AdminModal({
                         )}
 
                         {settingsSection === 'cv' && (
-                        <div className="space-y-4 rounded-2xl border border-[#303133] bg-[#151617] p-5">
-                          <div className="flex flex-wrap items-center justify-between gap-3">
-                            <div>
-                              <h3 className="text-sm font-medium text-[#F5F5F3]">
-                                Curriculum Vitae (WebP / Gambar / PDF)
-                              </h3>
-                              <p className="mt-1 text-[11px] text-[#777875]">
-                                Unggah file CV (disarankan .webp) atau tempel URL publik, lalu klik Simpan Pengaturan.
-                              </p>
-                            </div>
-                            {settingsDraft.profile.cvUrl && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setSettingsDraft({
-                                    ...settingsDraft,
-                                    profile: {
-                                      ...settingsDraft.profile,
-                                      cvUrl: '',
-                                      cvFileName: '',
-                                    },
-                                  })
-                                }
-                                className="inline-flex items-center gap-1.5 rounded-full border border-red-500/60 px-3 py-1.5 text-xs text-red-400 hover:border-red-400"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                                Hapus CV
-                              </button>
+                        <div className="rounded-2xl border border-[#303133] bg-[#151617] p-5">
+                          <label className="block text-xs font-medium text-[#A5A5A3]">Curriculum Vitae</label>
+                          <div className="mt-3 flex items-center gap-4">
+                            {settingsDraft.profile.cvUrl ? (
+                              settingsDraft.profile.cvUrl.toLowerCase().includes('.pdf') ? (
+                                <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-[#303133] text-center text-[10px] font-semibold text-[#F5F5F3]">
+                                  PDF
+                                </div>
+                              ) : (
+                                <img
+                                  src={settingsDraft.profile.cvUrl}
+                                  alt="Preview CV"
+                                  className="h-20 w-20 shrink-0 rounded-xl bg-[#0D0E0F] object-contain"
+                                />
+                              )
+                            ) : (
+                              <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl bg-[#303133] text-xs text-[#A5A5A3]">
+                                Preview
+                              </div>
                             )}
-                          </div>
-
-                          <div className="grid gap-4 md:grid-cols-2">
-                            <div>
-                              <label className="block text-xs font-medium text-[#A5A5A3]">
-                                URL File CV
-                              </label>
-                              <input
-                                type="url"
-                                value={settingsDraft.profile.cvUrl ?? ''}
-                                onChange={(e) =>
-                                  setSettingsDraft({
-                                    ...settingsDraft,
-                                    profile: { ...settingsDraft.profile, cvUrl: e.target.value },
-                                  })
-                                }
-                                placeholder="https://.../cv.webp"
-                                className={INPUT}
-                              />
-                            </div>
-                            <div>
-                              <label className="block text-xs font-medium text-[#A5A5A3]">
-                                Nama File saat Download
-                              </label>
-                              <input
-                                type="text"
-                                value={settingsDraft.profile.cvFileName ?? ''}
-                                onChange={(e) =>
-                                  setSettingsDraft({
-                                    ...settingsDraft,
-                                    profile: { ...settingsDraft.profile, cvFileName: e.target.value },
-                                  })
-                                }
-                                placeholder="CV-M-Arsyil-Afif-Madani.webp"
-                                className={INPUT}
-                              />
-                            </div>
-                          </div>
-
-                          <div>
-                            <label className="block text-xs font-medium text-[#A5A5A3]">
-                              Upload CV Baru (WebP / Gambar / PDF)
-                            </label>
                             <input
                               type="file"
                               accept="image/webp,image/*,.pdf"
                               disabled={cvUploadLoading}
                               onChange={(event) => void handleCvUpload(event.target.files?.[0])}
-                              className="mt-1.5 block max-w-full text-xs text-[#A5A5A3] file:mr-3 file:rounded-full file:border-0 file:bg-[#F5F5F3] file:px-4 file:py-2 file:text-xs file:font-semibold file:text-[#0D0E0F]"
+                              className="block max-w-full text-xs text-[#A5A5A3] file:mr-3 file:rounded-full file:border-0 file:bg-[#F5F5F3] file:px-4 file:py-2 file:text-xs file:font-semibold file:text-[#0D0E0F]"
                             />
-                            {cvUploadLoading && cvUploadProgress && (
-                              <div className="mt-3 space-y-1.5 rounded-xl border border-[#303133] bg-[#0D0E0F] p-3">
-                                <div className="flex items-center justify-between text-xs text-[#F5F5F3]">
-                                  <span>
-                                    {cvUploadProgress.stage === 'compressing'
-                                      ? 'Mengompresi CV...'
-                                      : `Mengupload CV... (${formatBytes(cvUploadProgress.loadedBytes)} / ${formatBytes(cvUploadProgress.totalBytes)})`}
-                                  </span>
-                                  <span className="font-mono font-semibold">{cvUploadProgress.percent}%</span>
-                                </div>
-                                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#222325]">
-                                  <div
-                                    className="h-full rounded-full bg-[#F5F5F3] transition-all duration-150"
-                                    style={{ width: `${cvUploadProgress.percent}%` }}
-                                  />
-                                </div>
-                              </div>
-                            )}
-                            {cvUploadError && (
-                              <p className="mt-2 text-xs text-red-400">{cvUploadError}</p>
-                            )}
                           </div>
-
                           {settingsDraft.profile.cvUrl && (
-                            <div className="rounded-xl border border-[#303133] bg-[#0D0E0F] p-3">
-                              {settingsDraft.profile.cvUrl.toLowerCase().includes('.pdf') ? (
-                                <iframe
-                                  src={settingsDraft.profile.cvUrl}
-                                  title="Preview CV"
-                                  className="h-64 w-full rounded-lg"
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setSettingsDraft({
+                                  ...settingsDraft,
+                                  profile: { ...settingsDraft.profile, cvUrl: '', cvFileName: '' },
+                                })
+                              }
+                              className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-red-500/60 px-3 py-1.5 text-xs text-red-400 hover:border-red-400"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                              Hapus CV
+                            </button>
+                          )}
+                          {cvUploadLoading && cvUploadProgress && (
+                            <div className="mt-3 space-y-1.5 rounded-xl border border-[#303133] bg-[#0D0E0F] p-3">
+                              <div className="flex items-center justify-between text-xs text-[#F5F5F3]">
+                                <span>
+                                  {cvUploadProgress.stage === 'compressing'
+                                    ? 'Mengompresi CV...'
+                                    : `Mengupload CV... (${formatBytes(cvUploadProgress.loadedBytes)} / ${formatBytes(cvUploadProgress.totalBytes)})`}
+                                </span>
+                                <span className="font-mono font-semibold">{cvUploadProgress.percent}%</span>
+                              </div>
+                              <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#222325]">
+                                <div
+                                  className="h-full rounded-full bg-[#F5F5F3] transition-all duration-150"
+                                  style={{ width: `${cvUploadProgress.percent}%` }}
                                 />
-                              ) : (
-                                <img
-                                  src={settingsDraft.profile.cvUrl}
-                                  alt="Preview CV"
-                                  className="mx-auto max-h-72 w-auto rounded-lg object-contain"
-                                />
-                              )}
+                              </div>
                             </div>
                           )}
+                          {cvUploadError && <p className="mt-2 text-xs text-red-400">{cvUploadError}</p>}
+                          <p className="mt-2 text-[11px] text-[#777875]">
+                            Pilih file CV (gambar WebP/PNG/JPG atau PDF); URL publik dibuat otomatis.
+                          </p>
                         </div>
                         )}
 
@@ -1985,6 +1957,44 @@ export function AdminModal({
                 )}
               </div>
             </div>
+
+            {/* Bottom navigation (mobile & tablet) */}
+            {session && (
+              <nav
+                aria-label="Admin sections"
+                className="absolute right-0 bottom-0 left-0 z-20 grid grid-cols-6 border-t border-[#303133] bg-[#151617]/95 backdrop-blur-md lg:hidden"
+              >
+                {tabs.map((item) => {
+                  const Icon = item.icon;
+                  const active = tab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => selectTab(item.id)}
+                      aria-current={active ? 'page' : undefined}
+                      className={`relative flex flex-col items-center justify-center gap-1 px-1 py-2.5 text-[10px] font-medium transition-colors ${active
+                          ? 'text-[#F5F5F3]'
+                          : 'text-[#777875] hover:text-[#A5A5A3]'
+                        }`}
+                    >
+                      {active && (
+                        <span className="absolute top-0 h-0.5 w-6 rounded-full bg-[#F5F5F3]" aria-hidden="true" />
+                      )}
+                      <span className="relative">
+                        <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+                        {item.count !== undefined && item.count > 0 && (
+                          <span className="absolute -top-1.5 -right-2.5 rounded-full bg-[#F5F5F3] px-1 text-[9px] leading-3 font-semibold text-[#0D0E0F]">
+                            {item.count > 99 ? '99+' : item.count}
+                          </span>
+                        )}
+                      </span>
+                      <span className="max-w-full truncate">{item.label}</span>
+                    </button>
+                  );
+                })}
+              </nav>
+            )}
           </div>
         </motion.div>
       )}

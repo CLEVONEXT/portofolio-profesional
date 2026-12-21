@@ -1,14 +1,22 @@
 import { useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowUpRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { UI_COPY, type Lang } from '../data/i18n';
 import type { AchievementItem } from '../data/portfolio';
-import { PlaceholderFrame } from './PlaceholderFrame';
 
 interface AchievementsProps {
   lang: Lang;
   certificates: AchievementItem[];
 }
+
+const BENTO_SHAPES = [
+  'md:col-span-2',
+  'md:col-span-1 md:row-span-2',
+  'md:col-span-2',
+  'md:col-span-1',
+  'md:col-span-2',
+  'md:col-span-3',
+];
 
 export function Achievements({ lang, certificates }: AchievementsProps) {
   const copy = UI_COPY[lang].achievements;
@@ -53,11 +61,11 @@ export function Achievements({ lang, certificates }: AchievementsProps) {
           </p>
         </div>
 
-        {/* Horizontal snap carousel on mobile, 3-column grid on desktop */}
+        {/* Editorial bento grid — cards only, no images */}
         <div
           ref={trackRef}
           onScroll={handleTrackScroll}
-          className="no-scrollbar -mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-pl-5 px-5 pb-2 md:mx-0 md:grid md:grid-cols-3 md:gap-5 md:overflow-visible md:px-0 md:pb-0"
+          className="no-scrollbar -mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-pl-5 px-5 pb-2 md:mx-0 md:grid md:auto-rows-[minmax(170px,auto)] md:grid-cols-3 md:gap-4 md:overflow-visible md:px-0 md:pb-0"
         >
           {certificates.map((item, idx) => (
             <motion.article
@@ -66,43 +74,42 @@ export function Achievements({ lang, certificates }: AchievementsProps) {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: '-60px' }}
               transition={{ duration: 0.4, delay: idx * 0.05 }}
-              className="flex w-[84vw] max-w-[340px] shrink-0 snap-start flex-col justify-between rounded-2xl border border-[#E5E3DD] bg-[#FFFFFF] p-4 dark:border-[#303133] dark:bg-[#1B1C1E] md:w-auto md:max-w-none md:shrink"
+              className={`flex w-[84vw] max-w-[340px] shrink-0 snap-start flex-col justify-between rounded-2xl border border-[#E5E3DD] bg-[#FFFFFF] p-5 transition-[border-color,transform] duration-300 hover:-translate-y-0.5 hover:border-[#C9C6BE] dark:border-[#303133] dark:bg-[#1B1C1E] dark:hover:border-[#4A4B4E] md:w-auto md:max-w-none md:shrink ${BENTO_SHAPES[idx % BENTO_SHAPES.length]}`}
             >
               <div>
-                <PlaceholderFrame
-                  src={item.imageSrc}
-                  alt={item.title}
-                  label={`${item.category} Documentation`}
-                  aspectClass="aspect-[16/10]"
-                  roundedClass="rounded-xl"
-                />
-
-                <div className="mt-4 flex items-center justify-between gap-3 px-1">
-                  <span className="text-xs font-semibold text-[#686868] dark:text-[#A5A5A3]">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="rounded-full border border-[#E5E3DD] px-2.5 py-1 text-[11px] font-semibold tracking-[0.04em] text-[#686868] uppercase dark:border-[#303133] dark:text-[#A5A5A3]">
                     {item.category}
                   </span>
-                  <span className="text-xs text-[#8A8A86] dark:text-[#777875]">{item.year}</span>
+                  <span className="text-xs font-medium text-[#8A8A86] dark:text-[#777875]">
+                    {item.year}
+                  </span>
                 </div>
 
-                <h3 className="mt-1.5 px-1 text-lg leading-snug font-semibold tracking-[-0.01em] text-[#191919] dark:text-[#F5F5F3]">
+                <h3 className="mt-4 text-lg leading-snug font-semibold tracking-[-0.01em] text-[#191919] dark:text-[#F5F5F3]">
                   {item.title}
                 </h3>
-                <p className="mt-1 px-1 text-sm text-[#686868] dark:text-[#A5A5A3]">{item.issuer}</p>
+                <p className="mt-1.5 text-sm font-medium text-[#686868] dark:text-[#A5A5A3]">
+                  {item.issuer}
+                </p>
               </div>
 
-              <p className="mt-4 border-t border-[#E5E3DD] px-1 pt-4 text-sm leading-relaxed text-[#686868] dark:border-[#303133] dark:text-[#A5A5A3]">
-                {item.note}
-              </p>
-              {item.linkUrl && (
-                <a
-                  href={item.linkUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mt-4 inline-flex items-center justify-center rounded-full border border-[#E5E3DD] px-4 py-2 text-sm font-medium hover:border-[#191919] dark:border-[#303133] dark:hover:border-[#F5F5F3]"
-                >
-                  Lihat sertifikat
-                </a>
-              )}
+              <div className="mt-4 border-t border-[#E5E3DD] pt-3 dark:border-[#303133]">
+                <p className="text-sm leading-relaxed text-[#686868] dark:text-[#A5A5A3]">
+                  {item.note}
+                </p>
+                {item.linkUrl && (
+                  <a
+                    href={item.linkUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-[#191919] underline underline-offset-4 dark:text-[#F5F5F3]"
+                  >
+                    Lihat sertifikat
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </a>
+                )}
+              </div>
             </motion.article>
           ))}
         </div>
