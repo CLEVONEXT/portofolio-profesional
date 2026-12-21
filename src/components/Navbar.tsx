@@ -142,8 +142,8 @@ export function Navbar({
           aria-label="Primary navigation"
           className={`pointer-events-auto flex w-full items-center justify-between rounded-full border transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             isCompact
-              ? 'mt-2.5 max-w-[860px] border-[#E5E3DD]/90 bg-[#F6F5F1]/92 px-4.5 py-2 shadow-[0_6px_20px_rgba(25,25,25,0.08)] [backdrop-filter:blur(12px)_saturate(1.2)] dark:border-[#303133]/90 dark:bg-[#151617]/90 dark:shadow-[0_6px_20px_rgba(0,0,0,0.4)]'
-              : 'mt-4 max-w-[1180px] border-[#E5E3DD]/80 bg-[#F6F5F1]/76 px-6 py-3 shadow-[0_2px_8px_rgba(25,25,25,0.03)] [backdrop-filter:blur(10px)_saturate(1.1)] dark:border-[#303133]/80 dark:bg-[#0D0E0F]/70'
+              ? 'mt-2.5 max-w-[860px] border-[#FFFFFF]/65 bg-[#F6F5F1]/72 px-4.5 py-2 shadow-[0_8px_28px_rgba(25,25,25,0.08)] ring-1 ring-inset ring-[#FFFFFF]/60 [backdrop-filter:blur(18px)_saturate(1.5)] dark:border-[#FFFFFF]/12 dark:bg-[#151617]/72 dark:shadow-[0_8px_28px_rgba(0,0,0,0.45)] dark:ring-[#FFFFFF]/8'
+              : 'mt-4 max-w-[1180px] border-[#FFFFFF]/55 bg-[#F6F5F1]/60 px-6 py-3 shadow-[0_4px_16px_rgba(25,25,25,0.04)] ring-1 ring-inset ring-[#FFFFFF]/50 [backdrop-filter:blur(14px)_saturate(1.4)] dark:border-[#FFFFFF]/10 dark:bg-[#0D0E0F]/58 dark:ring-[#FFFFFF]/6'
           }`}
         >
           <a
@@ -227,8 +227,8 @@ export function Navbar({
         </nav>
       </header>
 
-      {/* Mobile header — logo left, theme + lang right */}
-      <header className="fixed inset-x-0 top-0 z-40 border-b border-[#E5E3DD]/80 bg-[#F6F5F1]/90 px-4 py-3 [backdrop-filter:blur(12px)_saturate(1.2)] dark:border-[#303133]/80 dark:bg-[#0D0E0F]/88 md:hidden">
+      {/* Mobile header — frosted glassmorphism */}
+      <header className="fixed inset-x-0 top-0 z-40 border-b border-[#FFFFFF]/50 bg-[#F6F5F1]/70 px-4 py-3 [backdrop-filter:blur(18px)_saturate(1.5)] dark:border-[#FFFFFF]/10 dark:bg-[#0D0E0F]/68 md:hidden">
         <div className="flex items-center justify-between">
           <a
             href="#top"
@@ -260,10 +260,10 @@ export function Navbar({
         </div>
       </header>
 
-      {/* Mobile bottom navigation — compact, safe-area aware */}
+      {/* Mobile bottom navigation — frosted glassmorphism, safe-area aware */}
       <nav
         aria-label="Mobile bottom navigation"
-        className="fixed inset-x-3 bottom-0 z-40 mb-2 rounded-2xl border border-[#E5E3DD] bg-[#FFFFFF]/94 px-1.5 pt-1.5 pb-1.5 shadow-[0_6px_20px_rgba(25,25,25,0.10)] [backdrop-filter:blur(12px)_saturate(1.2)] dark:border-[#303133] dark:bg-[#151617]/94 dark:shadow-[0_6px_20px_rgba(0,0,0,0.45)] md:hidden"
+        className="fixed inset-x-3 bottom-0 z-40 mb-2 rounded-2xl border border-[#FFFFFF]/65 bg-[#FFFFFF]/72 px-1.5 pt-1.5 pb-1.5 shadow-[0_8px_28px_rgba(25,25,25,0.12)] ring-1 ring-inset ring-[#FFFFFF]/60 [backdrop-filter:blur(18px)_saturate(1.5)] dark:border-[#FFFFFF]/12 dark:bg-[#151617]/74 dark:shadow-[0_8px_28px_rgba(0,0,0,0.5)] dark:ring-[#FFFFFF]/8 md:hidden"
         style={{ paddingBottom: 'max(0.375rem, env(safe-area-inset-bottom))' }}
       >
         <ul className="grid grid-cols-4 gap-0.5">

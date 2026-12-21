@@ -111,7 +111,25 @@ export default function App() {
       .maybeSingle()
       .then(({ data }) => {
         if (!data?.value) return;
-        const settings = data.value as PortfolioSettings;
+        const defaults = getDefaultPortfolioSettings();
+        const raw = data.value as Partial<PortfolioSettings>;
+        const settings: PortfolioSettings = {
+          ...defaults,
+          ...raw,
+          profile: { ...defaults.profile, ...raw.profile },
+          about: {
+            ...defaults.about,
+            ...raw.about,
+            highlights:
+              raw.about?.highlights && raw.about.highlights.length > 0
+                ? raw.about.highlights
+                : defaults.about.highlights,
+          },
+          socials: raw.socials ?? defaults.socials,
+          skillGroups: raw.skillGroups ?? defaults.skillGroups,
+          techBadges: raw.techBadges ?? defaults.techBadges,
+          copy: raw.copy ?? defaults.copy,
+        };
         applyPortfolioSettings(settings);
         if (settings.copy) applyUICopy(settings.copy);
         setPortfolioSettings(settings);
@@ -120,25 +138,47 @@ export default function App() {
 
     supabase
       .from('portfolio_projects')
-      .select('slug, summary, mode, live_url, app_url, repo_url, image_src, slides')
+      .select(
+        'slug, title, category, year, role, summary, overview, challenges, contribution, stack, mode, live_url, app_url, repo_url, image_src, slides'
+      )
       .then(({ data }) => {
         if (!data || data.length === 0) return;
-        setProjects((prev) =>
-          prev.map((item) => {
+        setProjects((prev) => {
+          const mapRow = (row: (typeof data)[number], base?: ProjectItem): ProjectItem => ({
+            slug: row.slug,
+            title: row.title || base?.title || row.slug,
+            category: row.category || base?.category || 'Web & App',
+            year: row.year || base?.year || String(new Date().getFullYear()),
+            role: row.role || base?.role || 'Developer',
+            summary: row.summary || base?.summary || '',
+            overview: row.overview || base?.overview || '',
+            challenges: row.challenges || base?.challenges || '',
+            contribution: row.contribution || base?.contribution || '',
+            stack:
+              Array.isArray(row.stack) && row.stack.length > 0
+                ? row.stack
+                : (base?.stack ?? []),
+            mode: row.mode === 'gallery' || row.mode === 'app' ? row.mode : 'website',
+            featured: base?.featured,
+            aspect: base?.aspect ?? 'landscape',
+            liveUrl: row.live_url || base?.liveUrl,
+            appUrl: row.app_url || base?.appUrl,
+            repoUrl: row.repo_url || base?.repoUrl,
+            imageSrc: row.image_src || base?.imageSrc,
+            imageAlt: base?.imageAlt || `${row.title || row.slug} preview`,
+            slides:
+              Array.isArray(row.slides) && row.slides.length > 0 ? row.slides : base?.slides,
+          });
+
+          const updatedExisting = prev.map((item) => {
             const row = data.find((r) => r.slug === item.slug);
-            if (!row) return item;
-            return {
-              ...item,
-              summary: row.summary || item.summary,
-              mode: row.mode === 'gallery' || row.mode === 'app' ? row.mode : 'website',
-              liveUrl: row.live_url || item.liveUrl,
-              appUrl: row.app_url || item.appUrl,
-              repoUrl: row.repo_url || item.repoUrl,
-              imageSrc: row.image_src || item.imageSrc,
-              slides: Array.isArray(row.slides) && row.slides.length > 0 ? row.slides : item.slides,
-            };
-          })
-        );
+            return row ? mapRow(row, item) : item;
+          });
+          const extraRows = data
+            .filter((row) => !prev.some((item) => item.slug === row.slug))
+            .map((row) => mapRow(row));
+          return [...updatedExisting, ...extraRows];
+        });
       });
   }, []);
 
@@ -211,7 +251,7 @@ export default function App() {
             <>
               <Hero lang={lang} />
               <SocialConnect lang={lang} />
-              <About lang={lang} />
+              <About lang={lang} about={portfolioSettings.about} />
               <Projects lang={lang} projects={projects} onSelectProject={(project) => setSelectedProjectSlug(project.slug)} />
               <Skills lang={lang} />
               <Experience lang={lang} />

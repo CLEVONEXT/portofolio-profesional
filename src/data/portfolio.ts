@@ -75,6 +75,8 @@ export const SITE = {
   email: 'hello@clevonext.dev',
   location: 'Indonesia',
   profileImage: '',
+  cvUrl: '',
+  cvFileName: 'CV-M-Arsyil-Afif-Madani.webp',
   socials: [
     { label: 'GitHub', href: 'https://github.com/', handle: 'GitHub' },
     { label: 'LinkedIn', href: 'https://linkedin.com/', handle: 'LinkedIn' },
@@ -177,12 +179,15 @@ export interface PortfolioSettings {
     email: string;
     location: string;
     profileImage: string;
+    cvUrl?: string;
+    cvFileName?: string;
   };
   socials: SocialLink[];
   about: {
     headline: string;
     intro: string;
     journey: string;
+    highlights: { label: string; value: string }[];
   };
   skillGroups: SkillGroup[];
   techBadges: TechBadge[];
@@ -198,12 +203,15 @@ export function getDefaultPortfolioSettings(): PortfolioSettings {
       email: SITE.email,
       location: SITE.location,
       profileImage: SITE.profileImage,
+      cvUrl: SITE.cvUrl,
+      cvFileName: SITE.cvFileName,
     },
     socials: SITE.socials.map((social) => ({ ...social })),
     about: {
       headline: ABOUT_CONTENT.headline,
       intro: ABOUT_CONTENT.intro,
       journey: ABOUT_CONTENT.journey,
+      highlights: ABOUT_CONTENT.highlights.map((h) => ({ ...h })),
     },
     skillGroups: SKILL_GROUPS.map((group) => ({ ...group, items: [...group.items] })),
     techBadges: TECH_STACK_BADGES.map((badge) => ({ ...badge })),
@@ -214,7 +222,13 @@ export function getDefaultPortfolioSettings(): PortfolioSettings {
 export function applyPortfolioSettings(settings: PortfolioSettings) {
   Object.assign(SITE, settings.profile);
   SITE.socials.splice(0, SITE.socials.length, ...settings.socials.map((social) => ({ ...social })));
-  Object.assign(ABOUT_CONTENT, settings.about);
+  Object.assign(ABOUT_CONTENT, {
+    ...settings.about,
+    highlights:
+      settings.about?.highlights && settings.about.highlights.length > 0
+        ? settings.about.highlights.map((h) => ({ ...h }))
+        : ABOUT_CONTENT.highlights,
+  });
   SKILL_GROUPS.splice(
     0,
     SKILL_GROUPS.length,

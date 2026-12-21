@@ -25,6 +25,11 @@ import type { Session } from '@supabase/supabase-js';
 import type { AchievementItem, PortfolioSettings, ProjectItem, ProjectSlide } from '../data/portfolio';
 import { UI_COPY, applyUICopy, type UILanguages } from '../data/i18n';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import {
+  formatBytes,
+  uploadAssetWithProgress,
+  type UploadProgressInfo,
+} from '../lib/storageUpload';
 
 interface VisitorRow {
   id: string;
@@ -57,7 +62,7 @@ interface AdminModalProps {
 }
 
 type AdminTab = 'overview' | 'visitors' | 'messages' | 'projects' | 'certificates' | 'settings';
-type SettingsSection = 'profile' | 'photo' | 'about' | 'socials' | 'skills' | 'copy';
+type SettingsSection = 'profile' | 'photo' | 'cv' | 'about' | 'socials' | 'skills' | 'copy';
 
 const FONT = 'font-sans';
 
@@ -118,6 +123,11 @@ export function AdminModal({
   const [settingsSaveMessage, setSettingsSaveMessage] = useState('');
   const [profileUploadLoading, setProfileUploadLoading] = useState(false);
   const [profileUploadError, setProfileUploadError] = useState('');
+  const [profileUploadProgress, setProfileUploadProgress] = useState<UploadProgressInfo | null>(null);
+  const [cvUploadLoading, setCvUploadLoading] = useState(false);
+  const [cvUploadError, setCvUploadError] = useState('');
+  const [cvUploadProgress, setCvUploadProgress] = useState<UploadProgressInfo | null>(null);
+  const [certificateUploadProgress, setCertificateUploadProgress] = useState<UploadProgressInfo | null>(null);
   const [settingsSection, setSettingsSection] = useState<SettingsSection>('profile');
 
   const [certificateDraft, setCertificateDraft] = useState<AchievementItem | null>(certificates[0] ?? null);
@@ -375,26 +385,22 @@ export function AdminModal({
   };
 
   const handleCertificateUpload = async (file: File | undefined) => {
-    if (!file || !supabase) return;
+    if (!file) return;
     if (!file.type.startsWith('image/')) {
       setCertificateUploadError('File harus berupa gambar.');
       return;
     }
     setCertificateUploadLoading(true);
     setCertificateUploadError('');
-    const extension = file.name.split('.').pop()?.toLowerCase() || 'jpg';
-    const path = `certificates/certificate-${Date.now()}.${extension}`;
-    const { error } = await supabase.storage
-      .from('portfolio-assets')
-      .upload(path, file, { cacheControl: '3600', upsert: false, contentType: file.type });
-    if (error) {
-      setCertificateUploadError(error.message);
+    setCertificateUploadProgress(null);
+    try {
+      const publicUrl = await uploadAssetWithProgress(file, 'certificates', setCertificateUploadProgress);
+      setCertificateDraft((current) => (current ? { ...current, imageSrc: publicUrl } : current));
+    } catch (err) {
+      setCertificateUploadError(err instanceof Error ? err.message : 'Upload sertifikat gagal.');
+    } finally {
       setCertificateUploadLoading(false);
-      return;
     }
-    const { data } = supabase.storage.from('portfolio-assets').getPublicUrl(path);
-    setCertificateDraft((current) => current ? { ...current, imageSrc: data.publicUrl } : current);
-    setCertificateUploadLoading(false);
   };
 
   const handleSaveCertificate = async (e: FormEvent) => {
@@ -522,29 +528,54 @@ export function AdminModal({
   };
 
   const handleProfileUpload = async (file: File | undefined) => {
-    if (!file || !supabase) return;
+    if (!file) return;
     if (!file.type.startsWith('image/')) {
       setProfileUploadError('File harus berupa gambar.');
       return;
     }
     setProfileUploadLoading(true);
     setProfileUploadError('');
-    const extension = file.name.split('.').pop()?.toLowerCase() || 'jpg';
-    const path = `profile/profile-${Date.now()}.${extension}`;
-    const { error: uploadError } = await supabase.storage
-      .from('portfolio-assets')
-      .upload(path, file, { cacheControl: '3600', upsert: false, contentType: file.type });
-    if (uploadError) {
-      setProfileUploadError(uploadError.message);
+    setProfileUploadProgress(null);
+    try {
+      const publicUrl = await uploadAssetWithProgress(file, 'profile', setProfileUploadProgress);
+      setSettingsDraft((current) => ({
+        ...current,
+        profile: { ...current.profile, profileImage: publicUrl },
+      }));
+    } catch (err) {
+      setProfileUploadError(err instanceof Error ? err.message : 'Upload foto gagal.');
+    } finally {
       setProfileUploadLoading(false);
+    }
+  };
+
+  const handleCvUpload = async (file: File | undefined) => {
+    if (!file) return;
+    const isImage = file.type.startsWith('image/');
+    const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+    if (!isImage && !isPdf) {
+      setCvUploadError('File CV harus berupa gambar (WebP/PNG/JPG) atau PDF.');
       return;
     }
-    const { data } = supabase.storage.from('portfolio-assets').getPublicUrl(path);
-    setSettingsDraft((current) => ({
-      ...current,
-      profile: { ...current.profile, profileImage: data.publicUrl },
-    }));
-    setProfileUploadLoading(false);
+    setCvUploadLoading(true);
+    setCvUploadError('');
+    setCvUploadProgress(null);
+    try {
+      const publicUrl = await uploadAssetWithProgress(file, 'cv', setCvUploadProgress);
+      const extension = isPdf ? 'pdf' : 'webp';
+      setSettingsDraft((current) => ({
+        ...current,
+        profile: {
+          ...current.profile,
+          cvUrl: publicUrl,
+          cvFileName: file.name || `CV-M-Arsyil-Afif-Madani.${extension}`,
+        },
+      }));
+    } catch (err) {
+      setCvUploadError(err instanceof Error ? err.message : 'Upload CV gagal.');
+    } finally {
+      setCvUploadLoading(false);
+    }
   };
 
   const tabs: { id: AdminTab; label: string; icon: typeof Activity; count?: number }[] = [
@@ -1184,6 +1215,43 @@ export function AdminModal({
                         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                           <div>
                             <label className="block text-xs font-medium text-[#A5A5A3]">
+                              Overview (Detail Halaman)
+                            </label>
+                            <textarea
+                              rows={3}
+                              value={draft.overview}
+                              onChange={(e) => setDraft({ ...draft, overview: e.target.value })}
+                              className={INPUT}
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-medium text-[#A5A5A3]">
+                              Tantangan &amp; Solusi
+                            </label>
+                            <textarea
+                              rows={3}
+                              value={draft.challenges}
+                              onChange={(e) => setDraft({ ...draft, challenges: e.target.value })}
+                              className={INPUT}
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-medium text-[#A5A5A3]">
+                            Kontribusi
+                          </label>
+                          <input
+                            type="text"
+                            value={draft.contribution}
+                            onChange={(e) => setDraft({ ...draft, contribution: e.target.value })}
+                            className={INPUT}
+                          />
+                        </div>
+
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                          <div>
+                            <label className="block text-xs font-medium text-[#A5A5A3]">
                               Tech Stack (pisahkan dengan koma)
                             </label>
                             <input
@@ -1426,15 +1494,37 @@ export function AdminModal({
                                 <input type="url" value={certificateDraft.linkUrl ?? ''} onChange={(e) => setCertificateDraft({ ...certificateDraft, linkUrl: e.target.value })} placeholder="Tempel URL sertifikat" className={INPUT} />
                               </div>
                               <div>
-                                <label className="text-xs text-[#A5A5A3]">Upload foto sertifikat</label>
-                                <input type="file" accept="image/*" disabled={certificateUploadLoading} onChange={(e) => void handleCertificateUpload(e.target.files?.[0])} className="mt-1.5 block w-full text-xs file:mr-3 file:rounded-full file:border-0 file:bg-[#F5F5F3] file:px-4 file:py-2 file:text-xs file:font-semibold file:text-[#0D0E0F]" />
+                                <label className="text-xs text-[#A5A5A3]">URL foto sertifikat</label>
+                                <input type="url" value={certificateDraft.imageSrc ?? ''} onChange={(e) => setCertificateDraft({ ...certificateDraft, imageSrc: e.target.value })} placeholder="https://..." className={INPUT} />
                               </div>
+                            </div>
+
+                            <div>
+                              <label className="text-xs text-[#A5A5A3]">Atau upload foto sertifikat</label>
+                              <input type="file" accept="image/*" disabled={certificateUploadLoading} onChange={(e) => void handleCertificateUpload(e.target.files?.[0])} className="mt-1.5 block w-full text-xs file:mr-3 file:rounded-full file:border-0 file:bg-[#F5F5F3] file:px-4 file:py-2 file:text-xs file:font-semibold file:text-[#0D0E0F]" />
                             </div>
 
                             {certificateDraft.imageSrc && (
                               <img src={certificateDraft.imageSrc} alt="Preview sertifikat" className="max-h-72 w-full rounded-xl object-contain bg-[#0D0E0F]" />
                             )}
-                            {certificateUploadLoading && <p className="text-xs text-[#A5A5A3]">Mengupload sertifikat...</p>}
+                            {certificateUploadLoading && certificateUploadProgress && (
+                              <div className="space-y-1.5 rounded-xl border border-[#303133] bg-[#0D0E0F] p-3">
+                                <div className="flex items-center justify-between text-xs text-[#F5F5F3]">
+                                  <span>
+                                    {certificateUploadProgress.stage === 'compressing'
+                                      ? 'Mengompresi gambar...'
+                                      : `Mengupload sertifikat... (${formatBytes(certificateUploadProgress.loadedBytes)} / ${formatBytes(certificateUploadProgress.totalBytes)})`}
+                                  </span>
+                                  <span className="font-mono font-semibold">{certificateUploadProgress.percent}%</span>
+                                </div>
+                                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#222325]">
+                                  <div
+                                    className="h-full rounded-full bg-[#F5F5F3] transition-all duration-150"
+                                    style={{ width: `${certificateUploadProgress.percent}%` }}
+                                  />
+                                </div>
+                              </div>
+                            )}
                             {certificateUploadError && <p className="text-xs text-red-400">{certificateUploadError}</p>}
                             {certificateMessage && <p className="text-xs text-emerald-400">{certificateMessage}</p>}
 
@@ -1464,6 +1554,7 @@ export function AdminModal({
                           {([
                             ['profile', 'Profil'],
                             ['photo', 'Foto'],
+                            ['cv', 'CV'],
                             ['about', 'Tentang'],
                             ['socials', 'Sosial'],
                             ['skills', 'Skill'],
@@ -1527,14 +1618,154 @@ export function AdminModal({
                               className="block max-w-full text-xs text-[#A5A5A3] file:mr-3 file:rounded-full file:border-0 file:bg-[#F5F5F3] file:px-4 file:py-2 file:text-xs file:font-semibold file:text-[#0D0E0F]"
                             />
                           </div>
-                          {profileUploadLoading && <p className="mt-2 text-xs text-[#A5A5A3]">Mengupload foto...</p>}
+                          {profileUploadLoading && profileUploadProgress && (
+                            <div className="mt-3 space-y-1.5 rounded-xl border border-[#303133] bg-[#0D0E0F] p-3">
+                              <div className="flex items-center justify-between text-xs text-[#F5F5F3]">
+                                <span>
+                                  {profileUploadProgress.stage === 'compressing'
+                                    ? 'Mengompresi foto agar lebih cepat...'
+                                    : `Mengupload foto... (${formatBytes(profileUploadProgress.loadedBytes)} / ${formatBytes(profileUploadProgress.totalBytes)})`}
+                                </span>
+                                <span className="font-mono font-semibold">{profileUploadProgress.percent}%</span>
+                              </div>
+                              <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#222325]">
+                                <div
+                                  className="h-full rounded-full bg-[#F5F5F3] transition-all duration-150"
+                                  style={{ width: `${profileUploadProgress.percent}%` }}
+                                />
+                              </div>
+                            </div>
+                          )}
                           {profileUploadError && <p className="mt-2 text-xs text-red-400">{profileUploadError}</p>}
                           <p className="mt-2 text-[11px] text-[#777875]">Pilih gambar; URL publik dibuat otomatis.</p>
                         </div>
                         )}
 
+                        {settingsSection === 'cv' && (
+                        <div className="space-y-4 rounded-2xl border border-[#303133] bg-[#151617] p-5">
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                              <h3 className="text-sm font-medium text-[#F5F5F3]">
+                                Curriculum Vitae (WebP / Gambar / PDF)
+                              </h3>
+                              <p className="mt-1 text-[11px] text-[#777875]">
+                                Unggah file CV (disarankan .webp) atau tempel URL publik, lalu klik Simpan Pengaturan.
+                              </p>
+                            </div>
+                            {settingsDraft.profile.cvUrl && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setSettingsDraft({
+                                    ...settingsDraft,
+                                    profile: {
+                                      ...settingsDraft.profile,
+                                      cvUrl: '',
+                                      cvFileName: '',
+                                    },
+                                  })
+                                }
+                                className="inline-flex items-center gap-1.5 rounded-full border border-red-500/60 px-3 py-1.5 text-xs text-red-400 hover:border-red-400"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                                Hapus CV
+                              </button>
+                            )}
+                          </div>
+
+                          <div className="grid gap-4 md:grid-cols-2">
+                            <div>
+                              <label className="block text-xs font-medium text-[#A5A5A3]">
+                                URL File CV
+                              </label>
+                              <input
+                                type="url"
+                                value={settingsDraft.profile.cvUrl ?? ''}
+                                onChange={(e) =>
+                                  setSettingsDraft({
+                                    ...settingsDraft,
+                                    profile: { ...settingsDraft.profile, cvUrl: e.target.value },
+                                  })
+                                }
+                                placeholder="https://.../cv.webp"
+                                className={INPUT}
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-xs font-medium text-[#A5A5A3]">
+                                Nama File saat Download
+                              </label>
+                              <input
+                                type="text"
+                                value={settingsDraft.profile.cvFileName ?? ''}
+                                onChange={(e) =>
+                                  setSettingsDraft({
+                                    ...settingsDraft,
+                                    profile: { ...settingsDraft.profile, cvFileName: e.target.value },
+                                  })
+                                }
+                                placeholder="CV-M-Arsyil-Afif-Madani.webp"
+                                className={INPUT}
+                              />
+                            </div>
+                          </div>
+
+                          <div>
+                            <label className="block text-xs font-medium text-[#A5A5A3]">
+                              Upload CV Baru (WebP / Gambar / PDF)
+                            </label>
+                            <input
+                              type="file"
+                              accept="image/webp,image/*,.pdf"
+                              disabled={cvUploadLoading}
+                              onChange={(event) => void handleCvUpload(event.target.files?.[0])}
+                              className="mt-1.5 block max-w-full text-xs text-[#A5A5A3] file:mr-3 file:rounded-full file:border-0 file:bg-[#F5F5F3] file:px-4 file:py-2 file:text-xs file:font-semibold file:text-[#0D0E0F]"
+                            />
+                            {cvUploadLoading && cvUploadProgress && (
+                              <div className="mt-3 space-y-1.5 rounded-xl border border-[#303133] bg-[#0D0E0F] p-3">
+                                <div className="flex items-center justify-between text-xs text-[#F5F5F3]">
+                                  <span>
+                                    {cvUploadProgress.stage === 'compressing'
+                                      ? 'Mengompresi CV...'
+                                      : `Mengupload CV... (${formatBytes(cvUploadProgress.loadedBytes)} / ${formatBytes(cvUploadProgress.totalBytes)})`}
+                                  </span>
+                                  <span className="font-mono font-semibold">{cvUploadProgress.percent}%</span>
+                                </div>
+                                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#222325]">
+                                  <div
+                                    className="h-full rounded-full bg-[#F5F5F3] transition-all duration-150"
+                                    style={{ width: `${cvUploadProgress.percent}%` }}
+                                  />
+                                </div>
+                              </div>
+                            )}
+                            {cvUploadError && (
+                              <p className="mt-2 text-xs text-red-400">{cvUploadError}</p>
+                            )}
+                          </div>
+
+                          {settingsDraft.profile.cvUrl && (
+                            <div className="rounded-xl border border-[#303133] bg-[#0D0E0F] p-3">
+                              {settingsDraft.profile.cvUrl.toLowerCase().includes('.pdf') ? (
+                                <iframe
+                                  src={settingsDraft.profile.cvUrl}
+                                  title="Preview CV"
+                                  className="h-64 w-full rounded-lg"
+                                />
+                              ) : (
+                                <img
+                                  src={settingsDraft.profile.cvUrl}
+                                  alt="Preview CV"
+                                  className="mx-auto max-h-72 w-auto rounded-lg object-contain"
+                                />
+                              )}
+                            </div>
+                          )}
+                        </div>
+                        )}
+
                         {settingsSection === 'about' && (
-                        <div className="grid gap-4 rounded-2xl border border-[#303133] bg-[#151617] p-5">
+                        <div className="space-y-4 rounded-2xl border border-[#303133] bg-[#151617] p-5">
                           {([
                             ['headline', 'Headline tentang'],
                             ['intro', 'Deskripsi profil'],
@@ -1553,6 +1784,92 @@ export function AdminModal({
                               />
                             </div>
                           ))}
+
+                          <div className="border-t border-[#303133] pt-4">
+                            <div className="flex items-center justify-between gap-3">
+                              <div>
+                                <h4 className="text-sm font-medium text-[#F5F5F3]">
+                                  Kartu Highlight (Education, Focus, Goal)
+                                </h4>
+                                <p className="mt-0.5 text-[11px] text-[#777875]">
+                                  Tambah, ubah, atau hapus highlight pada bagian About Me.
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setSettingsDraft({
+                                    ...settingsDraft,
+                                    about: {
+                                      ...settingsDraft.about,
+                                      highlights: [
+                                        ...(settingsDraft.about.highlights ?? []),
+                                        { label: 'HIGHLIGHT', value: '' },
+                                      ],
+                                    },
+                                  })
+                                }
+                                className="inline-flex items-center gap-1.5 rounded-full border border-[#303133] px-3 py-1.5 text-xs font-medium text-[#F5F5F3] hover:border-[#F5F5F3]"
+                              >
+                                <Plus className="h-3.5 w-3.5" />
+                                Tambah Highlight
+                              </button>
+                            </div>
+
+                            <div className="mt-3 space-y-3">
+                              {(settingsDraft.about.highlights ?? []).map((item, idx) => (
+                                <div
+                                  key={idx}
+                                  className="grid grid-cols-1 gap-2 rounded-xl border border-[#303133] bg-[#1B1C1E] p-3 sm:grid-cols-[140px_1fr_auto]"
+                                >
+                                  <input
+                                    type="text"
+                                    value={item.label}
+                                    onChange={(e) => {
+                                      const next = [...(settingsDraft.about.highlights ?? [])];
+                                      next[idx] = { ...next[idx], label: e.target.value };
+                                      setSettingsDraft({
+                                        ...settingsDraft,
+                                        about: { ...settingsDraft.about, highlights: next },
+                                      });
+                                    }}
+                                    placeholder="Label (misal: EDUCATION)"
+                                    className="rounded-lg border border-[#303133] bg-[#151617] px-3 py-2 text-xs text-[#F5F5F3]"
+                                  />
+                                  <input
+                                    type="text"
+                                    value={item.value}
+                                    onChange={(e) => {
+                                      const next = [...(settingsDraft.about.highlights ?? [])];
+                                      next[idx] = { ...next[idx], value: e.target.value };
+                                      setSettingsDraft({
+                                        ...settingsDraft,
+                                        about: { ...settingsDraft.about, highlights: next },
+                                      });
+                                    }}
+                                    placeholder="Deskripsi highlight"
+                                    className="rounded-lg border border-[#303133] bg-[#151617] px-3 py-2 text-xs text-[#F5F5F3]"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const next = (settingsDraft.about.highlights ?? []).filter(
+                                        (_, i) => i !== idx
+                                      );
+                                      setSettingsDraft({
+                                        ...settingsDraft,
+                                        about: { ...settingsDraft.about, highlights: next },
+                                      });
+                                    }}
+                                    aria-label="Hapus highlight"
+                                    className="inline-flex items-center justify-center rounded-lg border border-[#303133] px-2.5 py-2 text-xs text-red-400 hover:border-red-400"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
                         </div>
                         )}
 

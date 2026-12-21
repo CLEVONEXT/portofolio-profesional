@@ -20,6 +20,10 @@ export const UI_COPY = {
         "I'm M. Arsyil Afif Madani, a software developer passionate about building modern digital products, solving problems through technology, and transforming ideas into meaningful experiences.",
       ctaWork: 'Explore My Work',
       ctaConnect: "Let's Connect",
+      ctaCv: 'Check CV',
+      cvTitle: 'Curriculum Vitae',
+      cvDownload: 'Download CV',
+      cvEmpty: 'CV has not been uploaded yet. Upload a WebP, image, or PDF file via the Admin Panel.',
       connect: 'Connect with me',
     },
     about: {
@@ -129,6 +133,10 @@ export const UI_COPY = {
         'Saya M. Arsyil Afif Madani, pengembang perangkat lunak yang berfokus pada pembuatan produk digital modern, pemecahan masalah melalui teknologi, dan mewujudkan ide menjadi karya yang bermakna.',
       ctaWork: 'Lihat Karya',
       ctaConnect: 'Hubungi Saya',
+      ctaCv: 'Cek CV',
+      cvTitle: 'Curriculum Vitae',
+      cvDownload: 'Download CV',
+      cvEmpty: 'CV belum diunggah. Unggah file WebP, gambar, atau PDF melalui Panel Admin.',
       connect: 'Terhubung dengan saya',
     },
     about: {

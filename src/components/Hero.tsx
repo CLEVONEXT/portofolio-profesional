@@ -1,7 +1,9 @@
-﻿import { motion } from 'framer-motion';
-import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
+import { useState } from 'react';
+import { motion } from 'framer-motion';
+import { ArrowDownRight, ArrowUpRight, FileText } from 'lucide-react';
 import { UI_COPY, type Lang } from '../data/i18n';
 import { SITE } from '../data/portfolio';
+import { CvModal } from './CvModal';
 import { PlaceholderFrame } from './PlaceholderFrame';
 
 interface HeroProps {
@@ -10,6 +12,7 @@ interface HeroProps {
 
 export function Hero({ lang }: HeroProps) {
   const copy = UI_COPY[lang].hero;
+  const [cvOpen, setCvOpen] = useState(false);
 
   return (
     <section
@@ -58,6 +61,14 @@ export function Hero({ lang }: HeroProps) {
                 {copy.ctaConnect}
                 <ArrowUpRight className="h-4 w-4" />
               </a>
+              <button
+                type="button"
+                onClick={() => setCvOpen(true)}
+                className="inline-flex items-center gap-2 rounded-full border border-[#E5E3DD] bg-[#FFFFFF] px-5 py-3 text-sm font-medium text-[#191919] transition-colors hover:border-[#191919] dark:border-[#303133] dark:bg-[#1B1C1E] dark:text-[#F5F5F3] dark:hover:border-[#F5F5F3]"
+              >
+                <FileText className="h-4 w-4" />
+                {copy.ctaCv}
+              </button>
             </div>
           </motion.div>
 
@@ -95,6 +106,7 @@ export function Hero({ lang }: HeroProps) {
           </motion.div>
         </div>
       </div>
+      <CvModal open={cvOpen} onClose={() => setCvOpen(false)} lang={lang} />
     </section>
   );
 }
