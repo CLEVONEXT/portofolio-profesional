@@ -10,15 +10,6 @@ interface AchievementsProps {
   certificates: AchievementItem[];
 }
 
-const BENTO_SHAPES = [
-  'md:col-span-2',
-  'md:col-span-1 md:row-span-2',
-  'md:col-span-2',
-  'md:col-span-1',
-  'md:col-span-2',
-  'md:col-span-3',
-];
-
 export function Achievements({ lang, certificates }: AchievementsProps) {
   const copy = UI_COPY[lang].achievements;
   const trackRef = useRef<HTMLDivElement>(null);
@@ -88,9 +79,11 @@ export function Achievements({ lang, certificates }: AchievementsProps) {
           <div
             ref={trackRef}
             onScroll={handleTrackScroll}
-            className="no-scrollbar -mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-pl-5 px-5 pb-2 md:mx-0 md:grid md:auto-rows-[minmax(170px,auto)] md:grid-cols-3 md:gap-4 md:overflow-visible md:px-0 md:pb-0"
+            className="no-scrollbar -mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-pl-5 px-5 pb-2 md:mx-0 md:grid md:grid-cols-[repeat(auto-fit,minmax(280px,1fr))] md:items-start md:gap-5 md:overflow-visible md:px-0 md:pb-0"
           >
-            {certificates.map((item, idx) => (
+            {certificates.map((item, idx) => {
+              const hasNote = Boolean(item.note?.trim());
+              return (
               <motion.article
                 key={item.id || `${item.category}-${idx}`}
                 initial={{ opacity: 1, y: 0 }}
@@ -98,7 +91,7 @@ export function Achievements({ lang, certificates }: AchievementsProps) {
                 viewport={{ once: true, margin: '-60px' }}
                 transition={{ duration: 0.4, delay: idx * 0.05 }}
                 onClick={() => setSelected(item)}
-                className={`group flex w-[84vw] max-w-[340px] shrink-0 cursor-pointer snap-start flex-col justify-between rounded-2xl border border-[#E5E3DD] bg-[#FFFFFF] p-4 transition-[border-color,transform] duration-300 hover:-translate-y-0.5 hover:border-[#C9C6BE] dark:border-[#303133] dark:bg-[#1B1C1E] dark:hover:border-[#4A4B4E] sm:p-5 md:w-auto md:max-w-none md:shrink ${BENTO_SHAPES[idx % BENTO_SHAPES.length]}`}
+                className="group flex w-[84vw] max-w-[340px] shrink-0 cursor-pointer snap-start flex-col rounded-2xl border border-[#E5E3DD] bg-[#FFFFFF] p-4 transition-[border-color,transform] duration-300 hover:-translate-y-0.5 hover:border-[#C9C6BE] dark:border-[#303133] dark:bg-[#1B1C1E] dark:hover:border-[#4A4B4E] sm:p-5 md:w-auto md:max-w-none md:shrink"
               >
                 <div>
                   <PlaceholderFrame
@@ -121,45 +114,47 @@ export function Achievements({ lang, certificates }: AchievementsProps) {
                   <h3 className="mt-3 text-lg leading-snug font-semibold tracking-[-0.01em] text-[#191919] dark:text-[#F5F5F3]">
                     {item.title}
                   </h3>
-                  <p className="mt-1 text-sm font-medium text-[#686868] dark:text-[#A5A5A3]">
-                    {item.issuer}
-                  </p>
-                </div>
-
-                <div className="mt-4 border-t border-[#E5E3DD] pt-3 dark:border-[#303133]">
-                  {item.note && (
-                    <p className="line-clamp-2 text-sm leading-relaxed text-[#686868] dark:text-[#A5A5A3]">
-                      {item.note}
+                  {item.issuer && (
+                    <p className="mt-1 text-sm font-medium text-[#686868] dark:text-[#A5A5A3]">
+                      {item.issuer}
                     </p>
                   )}
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setSelected(item);
-                      }}
-                      className="inline-flex items-center gap-1.5 text-sm font-medium text-[#191919] group-hover:underline group-hover:underline-offset-4 dark:text-[#F5F5F3]"
-                    >
-                      {lang === 'id' ? 'Lihat detail' : 'View details'}
-                      <ArrowUpRight className="h-3.5 w-3.5" />
-                    </button>
+                </div>
 
-                    {item.linkUrl && (
-                      <a
-                        href={item.linkUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        onClick={(e) => e.stopPropagation()}
-                        className="text-xs font-medium text-[#686868] underline underline-offset-4 hover:text-[#191919] dark:text-[#A5A5A3] dark:hover:text-[#F5F5F3]"
-                      >
-                        {lang === 'id' ? 'Buka tautan' : 'Open link'}
-                      </a>
-                    )}
-                  </div>
+                {hasNote && (
+                  <p className="mt-3 line-clamp-2 border-t border-[#E5E3DD] pt-3 text-sm leading-relaxed text-[#686868] dark:border-[#303133] dark:text-[#A5A5A3]">
+                    {item.note}
+                  </p>
+                )}
+
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#E5E3DD] pt-3 dark:border-[#303133]">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSelected(item);
+                    }}
+                    className="inline-flex items-center gap-1.5 text-sm font-medium text-[#191919] group-hover:underline group-hover:underline-offset-4 dark:text-[#F5F5F3]"
+                  >
+                    {lang === 'id' ? 'Lihat detail' : 'View details'}
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </button>
+
+                  {item.linkUrl && (
+                    <a
+                      href={item.linkUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={(e) => e.stopPropagation()}
+                      className="text-xs font-medium text-[#686868] underline underline-offset-4 hover:text-[#191919] dark:text-[#A5A5A3] dark:hover:text-[#F5F5F3]"
+                    >
+                      {lang === 'id' ? 'Buka tautan' : 'Open link'}
+                    </a>
+                  )}
                 </div>
               </motion.article>
-            ))}
+              );
+            })}
           </div>
         )}
 
