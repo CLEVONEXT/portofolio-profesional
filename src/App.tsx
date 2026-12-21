@@ -129,12 +129,17 @@ export default function App() {
           socials: raw.socials ?? defaults.socials,
           skillGroups: raw.skillGroups ?? defaults.skillGroups,
           techBadges: raw.techBadges ?? defaults.techBadges,
+          deletedProjectSlugs: Array.isArray(raw.deletedProjectSlugs) ? raw.deletedProjectSlugs : [],
           copy: raw.copy ?? defaults.copy,
         };
         applyPortfolioSettings(settings);
         if (settings.copy) applyUICopy(settings.copy);
         setPortfolioSettings(settings);
         setSettingsRevision((revision) => revision + 1);
+        if (settings.deletedProjectSlugs && settings.deletedProjectSlugs.length > 0) {
+          const hidden = new Set(settings.deletedProjectSlugs);
+          setProjects((prev) => prev.filter((p) => !hidden.has(p.slug)));
+        }
       });
 
     supabase
@@ -178,7 +183,9 @@ export default function App() {
           const extraRows = data
             .filter((row) => !prev.some((item) => item.slug === row.slug))
             .map((row) => mapRow(row));
-          return [...updatedExisting, ...extraRows];
+          const merged = [...updatedExisting, ...extraRows];
+          const hidden = new Set(portfolioSettings.deletedProjectSlugs ?? []);
+          return merged.filter((p) => !hidden.has(p.slug));
         });
       });
   }, []);
@@ -199,6 +206,12 @@ export default function App() {
     // Only track on route change, not on language toggle
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedProjectSlug]);
+
+  useEffect(() => {
+    const hidden = new Set(portfolioSettings.deletedProjectSlugs ?? []);
+    if (hidden.size === 0) return;
+    setProjects((prev) => prev.filter((p) => !hidden.has(p.slug)));
+  }, [portfolioSettings.deletedProjectSlugs]);
 
   const handleToggleLang = () => setLang((prev) => (prev === 'en' ? 'id' : 'en'));
 

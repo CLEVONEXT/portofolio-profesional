@@ -191,6 +191,7 @@ export interface PortfolioSettings {
   };
   skillGroups: SkillGroup[];
   techBadges: TechBadge[];
+  deletedProjectSlugs?: string[];
   copy: UILanguages;
 }
 
@@ -215,6 +216,7 @@ export function getDefaultPortfolioSettings(): PortfolioSettings {
     },
     skillGroups: SKILL_GROUPS.map((group) => ({ ...group, items: [...group.items] })),
     techBadges: TECH_STACK_BADGES.map((badge) => ({ ...badge })),
+    deletedProjectSlugs: [],
     copy: JSON.parse(JSON.stringify(UI_COPY)) as UILanguages,
   };
 }

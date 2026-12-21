@@ -352,6 +352,21 @@ export function AdminModal({
     } else {
       onSaveProject(normalized);
     }
+
+    if (settingsDraft.deletedProjectSlugs?.includes(normalized.slug)) {
+      const nextSettings: PortfolioSettings = {
+        ...settingsDraft,
+        deletedProjectSlugs: settingsDraft.deletedProjectSlugs.filter(
+          (s) => s !== normalized.slug
+        ),
+      };
+      setSettingsDraft(nextSettings);
+      onSaveSettings(nextSettings);
+      await supabase
+        .from('portfolio_settings')
+        .upsert({ key: 'site', value: nextSettings }, { onConflict: 'key' });
+    }
+
     setSaveMessage('Saved to Supabase successfully.');
   };
 
@@ -359,12 +374,33 @@ export function AdminModal({
     const targetSlug = slugOverride ?? draft?.slug;
     if (!targetSlug || !supabase) return;
     setSaving(true);
+    setSaveError('');
     const { error } = await supabase.from('portfolio_projects').delete().eq('slug', targetSlug);
-    setSaving(false);
     if (error) {
+      setSaving(false);
       setSaveError(`Delete error: ${error.message}`);
       return;
     }
+
+    const prevDeleted = settingsDraft.deletedProjectSlugs ?? [];
+    if (!prevDeleted.includes(targetSlug)) {
+      const nextSettings: PortfolioSettings = {
+        ...settingsDraft,
+        deletedProjectSlugs: [...prevDeleted, targetSlug],
+      };
+      setSettingsDraft(nextSettings);
+      onSaveSettings(nextSettings);
+      const { error: settingsErr } = await supabase
+        .from('portfolio_settings')
+        .upsert({ key: 'site', value: nextSettings }, { onConflict: 'key' });
+      if (settingsErr) {
+        setSaving(false);
+        setSaveError(`Delete sync error: ${settingsErr.message}`);
+        return;
+      }
+    }
+
+    setSaving(false);
     onDeleteProject(targetSlug);
     const remaining = projects.filter((p) => p.slug !== targetSlug);
     if (remaining[0]) setSelectedSlug(remaining[0].slug);
