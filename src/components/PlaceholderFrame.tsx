@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Image as ImageIcon } from 'lucide-react';
 
 interface PlaceholderFrameProps {
@@ -10,7 +11,7 @@ interface PlaceholderFrameProps {
 
 /**
  * Renders a real image when `src` is provided, otherwise an honest neutral
- * placeholder (no fake screenshots). Adapts to light/dark mode automatically.
+ * placeholder (no fake screenshots). Falls back to placeholder if image fails to load.
  */
 export function PlaceholderFrame({
   src,
@@ -19,7 +20,13 @@ export function PlaceholderFrame({
   aspectClass,
   roundedClass = 'rounded-xl',
 }: PlaceholderFrameProps) {
-  if (src) {
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
+  if (src && !failed) {
     return (
       <div
         className={`relative overflow-hidden border border-[#E5E3DD] bg-[#ECEBE6] dark:border-[#303133] dark:bg-[#1B1C1E] ${roundedClass} ${aspectClass}`}
@@ -28,6 +35,7 @@ export function PlaceholderFrame({
           src={src}
           alt={alt}
           loading="lazy"
+          onError={() => setFailed(true)}
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
         />
       </div>
