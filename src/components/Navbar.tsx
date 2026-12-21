@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type MouseEvent } from 'react';
 import { motion } from 'framer-motion';
 import { Briefcase, Cpu, Home, Languages, Mail, Moon, Sun } from 'lucide-react';
 import { UI_COPY, type Lang } from '../data/i18n';
@@ -36,38 +36,96 @@ export function Navbar({
   };
 
   useEffect(() => {
-    const onScroll = () => setIsCompact(window.scrollY > 80);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
-  useEffect(() => {
-    if (detailOpen) return;
+    let rafId = 0;
     const sectionIds = ['top', ...NAV_ITEMS.map((item) => item.id), 'contact'];
-    const elements = sectionIds
-      .map((id) => document.getElementById(id))
-      .filter((el): el is HTMLElement => el !== null);
 
-    if (elements.length === 0) return;
+    const updateNavState = () => {
+      rafId = 0;
+      const scrollY = window.scrollY;
+      setIsCompact(scrollY > 80);
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-        if (visible?.target.id) {
-          setActiveId(visible.target.id);
+      if (detailOpen) return;
+
+      if (scrollY < 80) {
+        setActiveId('top');
+        return;
+      }
+
+      const nearBottom =
+        window.innerHeight + scrollY >= document.documentElement.scrollHeight - 48;
+      if (nearBottom) {
+        setActiveId('contact');
+        return;
+      }
+
+      // Pick the last section whose top edge has passed the comfortable reading threshold.
+      const threshold = 150;
+      let current = 'top';
+      for (const id of sectionIds) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        if (el.getBoundingClientRect().top <= threshold) {
+          current = id;
         }
-      },
-      { rootMargin: '-35% 0px -50% 0px', threshold: [0.1, 0.4] }
-    );
+      }
+      setActiveId(current);
+    };
 
-    elements.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
+    const onScroll = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(updateNavState);
+      }
+    };
+
+    updateNavState();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
   }, [detailOpen]);
 
+  const handleSectionClick = useCallback(
+    (e: MouseEvent<HTMLAnchorElement>, id: string) => {
+      e.preventDefault();
+
+      const scrollToTarget = () => {
+        if (id === 'top') {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          setActiveId('top');
+          return;
+        }
+        const target = document.getElementById(id);
+        if (target) {
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          setActiveId(id);
+        }
+      };
+
+      if (detailOpen && onNavigateHome) {
+        onNavigateHome();
+        // Wait for ProjectDetail to unmount and home sections to render before scrolling.
+        window.requestAnimationFrame(() => {
+          window.setTimeout(scrollToTarget, 40);
+        });
+      } else {
+        scrollToTarget();
+      }
+    },
+    [detailOpen, onNavigateHome]
+  );
+
   const currentActive = detailOpen ? 'top' : activeId;
+
+  // Map secondary sections to the closest mobile bottom tab so one tab is always active.
+  const mobileActiveId =
+    currentActive === 'about'
+      ? 'top'
+      : currentActive === 'experience' || currentActive === 'achievements'
+        ? 'skills'
+        : currentActive;
 
   const mobileTabs = [
     { id: 'top', label: copy.home, icon: Home },
@@ -80,44 +138,28 @@ export function Navbar({
     <>
       {/* Desktop adaptive navbar — wide on top, compact after scroll */}
       <header className="pointer-events-none fixed inset-x-0 top-0 z-40 hidden justify-center px-4 md:flex sm:px-6">
-        <motion.nav
+        <nav
           aria-label="Primary navigation"
-          initial={false}
-          animate={{
-            maxWidth: isCompact ? 860 : 1180,
-            marginTop: isCompact ? 10 : 18,
-            paddingLeft: isCompact ? 18 : 24,
-            paddingRight: isCompact ? 18 : 24,
-            paddingTop: isCompact ? 8 : 12,
-            paddingBottom: isCompact ? 8 : 12,
-          }}
-          transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-          className={`pointer-events-auto flex w-full items-center justify-between rounded-full border transition-[background-color,box-shadow,border-color] duration-300 ${
+          className={`pointer-events-auto flex w-full items-center justify-between rounded-full border transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             isCompact
-              ? 'border-[#E5E3DD]/90 bg-[#F6F5F1]/92 shadow-[0_6px_20px_rgba(25,25,25,0.08)] [backdrop-filter:blur(12px)_saturate(1.2)] dark:border-[#303133]/90 dark:bg-[#151617]/90 dark:shadow-[0_6px_20px_rgba(0,0,0,0.4)]'
-              : 'border-[#E5E3DD]/80 bg-[#F6F5F1]/76 shadow-[0_2px_8px_rgba(25,25,25,0.03)] [backdrop-filter:blur(10px)_saturate(1.1)] dark:border-[#303133]/80 dark:bg-[#0D0E0F]/70'
+              ? 'mt-2.5 max-w-[860px] border-[#E5E3DD]/90 bg-[#F6F5F1]/92 px-4.5 py-2 shadow-[0_6px_20px_rgba(25,25,25,0.08)] [backdrop-filter:blur(12px)_saturate(1.2)] dark:border-[#303133]/90 dark:bg-[#151617]/90 dark:shadow-[0_6px_20px_rgba(0,0,0,0.4)]'
+              : 'mt-4 max-w-[1180px] border-[#E5E3DD]/80 bg-[#F6F5F1]/76 px-6 py-3 shadow-[0_2px_8px_rgba(25,25,25,0.03)] [backdrop-filter:blur(10px)_saturate(1.1)] dark:border-[#303133]/80 dark:bg-[#0D0E0F]/70'
           }`}
         >
           <a
             href="#top"
-            onClick={onNavigateHome}
-            className="flex items-center gap-2 text-[#191919] dark:text-[#F5F5F3]"
+            onClick={(e) => handleSectionClick(e, 'top')}
+            className={`flex items-center gap-2 font-semibold tracking-[-0.01em] text-[#191919] transition-transform duration-300 dark:text-[#F5F5F3] ${
+              isCompact ? 'scale-95 text-[0.95rem]' : 'scale-100 text-base'
+            }`}
           >
-            <motion.span
-              initial={false}
-              animate={{ fontSize: isCompact ? '0.9rem' : '0.98rem' }}
-              transition={{ duration: 0.25 }}
-              className="font-semibold tracking-[-0.01em]"
-            >
-              {SITE.brand}
-            </motion.span>
+            {SITE.brand}
           </a>
 
-          <motion.ul
-            initial={false}
-            animate={{ gap: isCompact ? 20 : 28 }}
-            transition={{ duration: 0.3 }}
-            className="flex items-center"
+          <ul
+            className={`flex items-center transition-all duration-300 ${
+              isCompact ? 'gap-5' : 'gap-7'
+            }`}
           >
             {NAV_ITEMS.map((item) => {
               const isActive = currentActive === item.id;
@@ -125,7 +167,7 @@ export function Navbar({
                 <li key={item.id}>
                   <a
                     href={`#${item.id}`}
-                    onClick={onNavigateHome}
+                    onClick={(e) => handleSectionClick(e, item.id)}
                     aria-current={isActive ? 'location' : undefined}
                     className={`relative py-0.5 text-sm font-medium transition-colors ${
                       isActive
@@ -146,7 +188,7 @@ export function Navbar({
                 </li>
               );
             })}
-          </motion.ul>
+          </ul>
 
           <div className="flex items-center gap-2">
             <button
@@ -171,15 +213,18 @@ export function Navbar({
 
             <a
               href="#contact"
-              onClick={onNavigateHome}
-              className={`inline-flex items-center rounded-full bg-[#191919] text-sm font-medium text-[#F5F5F3] transition-colors hover:bg-[#2E2F31] dark:bg-[#F5F5F3] dark:text-[#0D0E0F] dark:hover:bg-[#D9D9D6] ${
-                isCompact ? 'px-4 py-1.5' : 'px-5 py-2'
-              }`}
+              onClick={(e) => handleSectionClick(e, 'contact')}
+              aria-current={currentActive === 'contact' ? 'location' : undefined}
+              className={`inline-flex items-center rounded-full text-sm font-medium transition-all ${
+                currentActive === 'contact'
+                  ? 'bg-[#2E2F31] text-[#F5F5F3] ring-2 ring-[#191919]/25 dark:bg-[#D9D9D6] dark:text-[#0D0E0F] dark:ring-[#F5F5F3]/25'
+                  : 'bg-[#191919] text-[#F5F5F3] hover:bg-[#2E2F31] dark:bg-[#F5F5F3] dark:text-[#0D0E0F] dark:hover:bg-[#D9D9D6]'
+              } ${isCompact ? 'px-4 py-1.5' : 'px-5 py-2'}`}
             >
               {copy.contact}
             </a>
           </div>
-        </motion.nav>
+        </nav>
       </header>
 
       {/* Mobile header — logo left, theme + lang right */}
@@ -187,7 +232,7 @@ export function Navbar({
         <div className="flex items-center justify-between">
           <a
             href="#top"
-            onClick={onNavigateHome}
+            onClick={(e) => handleSectionClick(e, 'top')}
             className="flex items-center gap-2 text-[#191919] dark:text-[#F5F5F3]"
           >
             <span className="text-[0.95rem] font-semibold tracking-[-0.01em]">{SITE.brand}</span>
@@ -224,13 +269,12 @@ export function Navbar({
         <ul className="grid grid-cols-4 gap-0.5">
           {mobileTabs.map((tab) => {
             const Icon = tab.icon;
-            const isActive =
-              currentActive === tab.id || (tab.id === 'top' && currentActive === 'about');
+            const isActive = mobileActiveId === tab.id;
             return (
               <li key={tab.id} className="relative">
                 <a
                   href={`#${tab.id}`}
-                  onClick={onNavigateHome}
+                  onClick={(e) => handleSectionClick(e, tab.id)}
                   aria-current={isActive ? 'location' : undefined}
                   className={`relative flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl text-[10.5px] font-medium transition-colors ${
                     isActive

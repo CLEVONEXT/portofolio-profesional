@@ -65,6 +65,19 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.lang = lang;
+    document.title =
+      lang === 'id'
+        ? 'M. Arsyil Afif Madani — CLEVONEXT | Software Developer'
+        : 'M. Arsyil Afif Madani — CLEVONEXT | Software Developer';
+    const metaDesc = document.querySelector('meta[name="description"]');
+    if (metaDesc) {
+      metaDesc.setAttribute(
+        'content',
+        lang === 'id'
+          ? 'Portofolio resmi M. Arsyil Afif Madani (CLEVONEXT) — Software Developer yang membangun produk digital modern, platform web, aplikasi, dan inovasi IoT.'
+          : 'Official portfolio of M. Arsyil Afif Madani (CLEVONEXT) — Software Developer building modern digital products, web platforms, applications, and IoT innovations.'
+      );
+    }
     try {
       window.localStorage.setItem(LANG_KEY, lang);
     } catch {

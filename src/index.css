@@ -32,6 +32,7 @@
   html {
     font-family: var(--font-sans);
     scroll-behavior: smooth;
+    scroll-padding-top: 5.5rem;
   }
 
   body {

@@ -1,13 +1,12 @@
-
 <!doctype html>
-<html lang="en" class="scroll-smooth">
+<html lang="id" class="scroll-smooth">
 
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#F7F6F2" />
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F6F5F1" />
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0D0E0F" />
   <meta name="color-scheme" content="light dark" />
-
   <script>
     // Apply the saved color mode before first paint to avoid a white flash.
     (function () {
@@ -22,126 +21,94 @@
   </script>
 
   <title>M. Arsyil Afif Madani — CLEVONEXT | Software Developer</title>
-
-  <meta
-    name="description"
-    content="Portofolio pribadi M. Arsyil Afif Madani (CLEVONEXT) — Software Developer yang membangun produk digital modern, platform web, aplikasi, dan inovasi IoT. Website resmi & aplikasi web interaktif."
-  />
-
-  <meta
-    name="keywords"
-    content="M. Arsyil Afif Madani, CLEVONEXT, software developer, portofolio, web developer, React, Laravel, IoT, Indonesia"
-  />
-
+  <meta name="description"
+    content="Portofolio resmi M. Arsyil Afif Madani (CLEVONEXT) — Software Developer yang membangun produk digital modern, platform web, aplikasi, dan inovasi IoT." />
   <meta name="author" content="M. Arsyil Afif Madani" />
-  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
   <meta name="googlebot" content="index, follow" />
   <meta name="application-name" content="CLEVONEXT" />
   <meta name="apple-mobile-web-app-title" content="CLEVONEXT" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="format-detection" content="telephone=no" />
-
-  <!-- Canonical URL -->
-  <link
-    rel="canonical"
-    href="https://www.arsyilafif.my.id/"
-  />
+  <link rel="canonical" href="https://www.arsyilafif.my.id/" />
+  <link rel="alternate" hreflang="id" href="https://www.arsyilafif.my.id/" />
+  <link rel="alternate" hreflang="en" href="https://www.arsyilafif.my.id/" />
+  <link rel="alternate" hreflang="x-default" href="https://www.arsyilafif.my.id/" />
 
   <!-- Open Graph / Social Sharing -->
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="CLEVONEXT" />
   <meta property="og:locale" content="id_ID" />
   <meta property="og:locale:alternate" content="en_US" />
-
-  <meta
-    property="og:url"
-    content="https://www.arsyilafif.my.id/"
-  />
-
-  <meta
-    property="og:title"
-    content="M. Arsyil Afif Madani — CLEVONEXT | Software Developer"
-  />
-
-  <meta
-    property="og:description"
-    content="Software developer yang membangun produk digital modern, platform web, aplikasi, dan inovasi IoT — dari ide menjadi pengalaman bermakna."
-  />
-
-  <meta
-    property="og:image"
-    content="https://www.arsyilafif.my.id/favicon.svg"
-  />
-
-  <meta
-    property="og:image:alt"
-    content="CLEVONEXT — Portofolio M. Arsyil Afif Madani"
-  />
+  <meta property="og:url" content="https://www.arsyilafif.my.id/" />
+  <meta property="og:title" content="M. Arsyil Afif Madani — CLEVONEXT | Software Developer" />
+  <meta property="og:description"
+    content="Software Developer yang membangun produk digital modern, platform web, aplikasi, dan inovasi IoT — dari ide menjadi pengalaman bermakna." />
+  <meta property="og:image" content="https://www.arsyilafif.my.id/og-image.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="CLEVONEXT — Portofolio M. Arsyil Afif Madani" />
 
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="M. Arsyil Afif Madani — CLEVONEXT | Software Developer" />
+  <meta name="twitter:description"
+    content="Portofolio pribadi Software Developer & Founder CLEVONEXT — membangun produk digital modern dan inovasi teknologi." />
+  <meta name="twitter:image" content="https://www.arsyilafif.my.id/og-image.png" />
+  <meta name="twitter:image:alt" content="CLEVONEXT — Portofolio M. Arsyil Afif Madani" />
 
-  <meta
-    name="twitter:title"
-    content="M. Arsyil Afif Madani — CLEVONEXT"
-  />
-
-  <meta
-    name="twitter:description"
-    content="Portofolio pribadi Software Developer & Founder CLEVONEXT — membangun produk digital modern dan inovasi teknologi."
-  />
-
-  <meta
-    name="twitter:image"
-    content="https://www.arsyilafif.my.id/favicon.svg"
-  />
-
-  <!-- Favicon and PWA -->
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-  <link rel="apple-touch-icon" href="/favicon.svg" />
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <link rel="apple-touch-icon" href="/favicon.png" />
   <link rel="manifest" href="/manifest.webmanifest" />
-
-  <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-
   <link
     href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"
-    rel="stylesheet"
-  />
+    rel="stylesheet" />
 
-  <!-- Structured Data / JSON-LD -->
   <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "Person",
-    "name": "M. Arsyil Afif Madani",
-    "alternateName": "CLEVONEXT",
-    "jobTitle": "Software Developer",
-    "description": "Software Developer, Technology Enthusiast, and Founder of CLEVONEXT.",
-    "url": "https://www.arsyilafif.my.id/",
-    "email": "mailto:hello@arsyilafif.my.id",
-    "knowsAbout": [
-      "Software Engineering",
-      "Web Development",
-      "UI/UX Design",
-      "IoT",
-      "Digital Product Development"
-    ],
-    "worksFor": {
-      "@type": "Organization",
-      "name": "CLEVONEXT",
-      "url": "https://www.arsyilafif.my.id/"
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "@id": "https://www.arsyilafif.my.id/#website",
+          "url": "https://www.arsyilafif.my.id/",
+          "name": "CLEVONEXT — M. Arsyil Afif Madani",
+          "inLanguage": ["id-ID", "en-US"]
+        },
+        {
+          "@type": "Person",
+          "@id": "https://www.arsyilafif.my.id/#person",
+          "name": "M. Arsyil Afif Madani",
+          "alternateName": "CLEVONEXT",
+          "jobTitle": "Software Developer",
+          "description": "Software Developer, Technology Enthusiast, and Founder of CLEVONEXT.",
+          "url": "https://www.arsyilafif.my.id/",
+          "image": "https://www.arsyilafif.my.id/og-image.png",
+          "email": "mailto:hello@arsyilafif.my.id",
+          "knowsAbout": [
+            "Software Engineering",
+            "Web Development",
+            "UI/UX Design",
+            "IoT",
+            "Digital Product Development"
+          ],
+          "worksFor": {
+            "@type": "Organization",
+            "name": "CLEVONEXT",
+            "url": "https://www.arsyilafif.my.id/"
+          }
+        }
+      ]
     }
-  }
   </script>
 </head>
 
-<body class="bg-[#F7F6F2] text-[#191919] antialiased selection:bg-[#191919] selection:text-[#F7F7F5]">
-
+<body class="bg-[#F6F5F1] text-[#191919] antialiased selection:bg-[#191919] selection:text-[#F7F7F5]">
   <div id="root"></div>
-
   <noscript>
     <div style="padding: 24px; font-family: system-ui, sans-serif">
       <h1>M. Arsyil Afif Madani — CLEVONEXT</h1>
@@ -151,8 +118,7 @@
       </p>
     </div>
   </noscript>
-
   <script type="module" src="/src/main.tsx"></script>
-
 </body>
+
 </html>
