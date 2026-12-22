@@ -61,6 +61,23 @@ export async function twin<T>(value: T, writtenIn: TargetLang): Promise<Bilingua
   return writtenIn === 'en' ? { en: value, id: other } : { en: other, id: value };
 }
 
+/** Translate each leaf of `source` into `target` under the same keys; failures stay untranslated. */
+export async function translateLeaves<T extends object>(source: T, target: TargetLang): Promise<Partial<T>> {
+  const out: Record<string, unknown> = {};
+  for (const { path, text } of collectPaths(source)) {
+    if (path.length === 0) continue;
+    const translated = await translateText(text, target);
+    let cursor: Record<string, unknown> = out;
+    for (let i = 0; i < path.length - 1; i += 1) {
+      const key = path[i];
+      if (typeof cursor[key] !== 'object' || cursor[key] === null) cursor[key] = typeof path[i + 1] === 'number' ? [] : {};
+      cursor = cursor[key] as Record<string, unknown>;
+    }
+    cursor[path[path.length - 1]] = translated;
+  }
+  return out as Partial<T>;
+}
+
 /**
  * Admin "automatic language" mirrors: the editor writes one language, the other is translated.
  * Each field is the same shape under `en` and `id`.

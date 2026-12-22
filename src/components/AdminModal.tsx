@@ -25,7 +25,7 @@ import type { Session } from '@supabase/supabase-js';
 import type { AchievementItem, PortfolioSettings, ProjectItem, ProjectSlide } from '../data/portfolio';
 import { UI_COPY, applyUICopy, type UILanguages } from '../data/i18n';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
-import { twin, type Bilingual, type SiteCopy, type TargetLang } from '../lib/translate';
+import { translateLeaves, twin, type Bilingual, type SiteCopy, type TargetLang } from '../lib/translate';
 import {
   formatBytes,
   uploadAssetWithProgress,
@@ -589,6 +589,7 @@ export function AdminModal({
     if (!supabase) return;
     setSaving(true);
     setSettingsSaveMessage('');
+    setSaveError('');
     let parsedSkills = settingsDraft.skillGroups;
     let parsedBadges = settingsDraft.techBadges;
     if (settingsText.trim()) {
@@ -616,12 +617,17 @@ export function AdminModal({
         setSaving(false);
         return;
       }
-      // Auto-language: mirrored JSON is single-language, mirror it from the chosen editor language.
+      // Auto-language: the editor shows one language; write it to that slot and translate the other.
       if (parsed && typeof parsed === 'object' && 'en' in parsed && 'id' in parsed) {
         parsedCopy = parsed as UILanguages;
       } else {
+        const single = parsed as SiteCopy;
         setTranslating(true);
-        parsedCopy = (await twin(parsed as SiteCopy, autoLang)) as unknown as UILanguages;
+        const en = autoLang === 'en' ? single : undefined;
+        const id = autoLang === 'id' ? single : undefined;
+        const enFallback = en ?? ((await translateLeaves(single, 'en')) as unknown as SiteCopy);
+        const idFallback = id ?? ((await translateLeaves(en ?? single, 'id')) as unknown as SiteCopy);
+        parsedCopy = { en: enFallback, id: idFallback } as unknown as UILanguages;
         setTranslating(false);
       }
     }
@@ -2297,6 +2303,7 @@ export function AdminModal({
                                   const full = (settingsDraft.copy ?? UI_COPY) as unknown as Bilingual<SiteCopy>;
                                   setAutoLang(l);
                                   setCopyText(JSON.stringify(full[l] ?? {}, null, 2));
+                                  setSettingsSaveMessage('');
                                 }}
                                 className={`rounded-full px-3 py-1.5 text-[11px] font-semibold ${autoLang === l ? 'bg-[#F5F5F3] text-[#0D0E0F]' : 'border border-[#303133] text-[#A5A5A3]'}`}
                               >

@@ -1,6 +1,8 @@
-﻿import { motion } from 'framer-motion';
+﻿import { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
 import { UI_COPY, type Lang } from '../data/i18n';
 import { EXPERIENCE, type ExperienceItem } from '../data/portfolio';
+import { translateLeaves } from '../lib/translate';
 
 interface ExperienceProps {
   lang: Lang;
@@ -74,7 +76,25 @@ export function Experience({ lang, experience }: ExperienceProps) {
         item.summary === DEFAULT_EN_EXPERIENCE[i]?.summary
     );
 
-  const items = lang === 'id' && isUntouchedDefault ? EXPERIENCE_ID : source;
+  // Auto-translate admin-entered experience rows (EN source) when the visitor is on Indonesian.
+  const [translatedId, setTranslatedId] = useState<ExperienceItem[] | null>(null);
+  useEffect(() => {
+    setTranslatedId(null);
+    if (lang !== 'id' || isUntouchedDefault || source.length === 0) return;
+    let cancelled = false;
+    translateLeaves(
+      source.map(({ role, category, summary }) => ({ role, category, summary })),
+      'id'
+    ).then((rows) => {
+      if (cancelled) return;
+      setTranslatedId(
+        source.map((item, i) => ({ ...item, ...(rows[i] ?? {}) } as ExperienceItem))
+      );
+    });
+    return () => { cancelled = true; };
+  }, [lang, source, isUntouchedDefault]);
+
+  const items = lang === 'id' ? (isUntouchedDefault ? EXPERIENCE_ID : (translatedId ?? source)) : source;
 
   return (
     <section

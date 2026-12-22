@@ -13,8 +13,8 @@ import { Projects } from './components/Projects';
 import { Skills } from './components/Skills';
 import { SocialConnect } from './components/SocialConnect';
 import { SplashScreen } from './components/SplashScreen';
-import type { Lang } from './data/i18n';
-import { applyUICopy } from './data/i18n';
+import type { Lang, UILanguages } from './data/i18n';
+import { applyUICopy, getDefaultUICopy } from './data/i18n';
 import {
   PROJECTS,
   applyPortfolioSettings,
@@ -26,6 +26,7 @@ import {
 } from './data/portfolio';
 import { supabase } from './lib/supabase';
 import { applyTheme, readStoredTheme, type Theme } from './lib/theme';
+import { translateLeaves, type SiteCopy } from './lib/translate';
 
 const LANG_KEY = 'clevonext-lang';
 
@@ -110,10 +111,21 @@ export default function App() {
       .select('value')
       .eq('key', 'site')
       .maybeSingle()
-      .then(({ data }) => {
+      .then(async ({ data }) => {
         if (!data?.value) return;
         const defaults = getDefaultPortfolioSettings();
         const raw = data.value as Partial<PortfolioSettings>;
+        const storedCopy = raw.copy;
+        // English is the single source of truth; Indonesian is auto-translated from it, so stale ID copy in Supabase never sticks.
+        const defaultsCopy = getDefaultUICopy();
+        let copy: UILanguages = defaults.copy;
+        if (storedCopy?.en) {
+          const translatedId = await translateLeaves(storedCopy.en as SiteCopy, 'id').catch(() => ({}));
+          copy = {
+            en: { ...defaultsCopy.en, ...storedCopy.en },
+            id: { ...defaultsCopy.id, ...(translatedId as Record<string, unknown>) } as UILanguages['id'],
+          };
+        }
         const settings: PortfolioSettings = {
           ...defaults,
           ...raw,
@@ -131,7 +143,7 @@ export default function App() {
           techBadges: raw.techBadges ?? defaults.techBadges,
           experience: Array.isArray(raw.experience) ? raw.experience : defaults.experience,
           deletedProjectSlugs: Array.isArray(raw.deletedProjectSlugs) ? raw.deletedProjectSlugs : [],
-          copy: raw.copy ?? defaults.copy,
+          copy,
         };
         applyPortfolioSettings(settings);
         if (settings.copy) applyUICopy(settings.copy);

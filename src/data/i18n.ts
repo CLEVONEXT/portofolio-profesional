@@ -249,3 +249,7 @@ export function applyUICopy(copy: UILanguages) {
   Object.assign(UI_COPY.en, merged.en);
   Object.assign(UI_COPY.id, merged.id);
 }
+
+export function getDefaultUICopy(): UILanguages {
+  return JSON.parse(JSON.stringify(UI_COPY)) as UILanguages;
+}
