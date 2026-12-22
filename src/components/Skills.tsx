@@ -143,8 +143,8 @@ export function Skills({ lang }: SkillsProps) {
                 <BookOpen className={REPO_ICON} aria-hidden="true" />
                 <span>
                   {lang === 'id'
-                    ? 'Mahasiswa Teknik Informatika'
-                    : 'Informatics Engineering Student'}
+                    ? 'Siswa SMK Software Engineering'
+                    : 'Software Engineering Vocational Student'}
                 </span>
               </li>
               <li className="flex items-center gap-2">

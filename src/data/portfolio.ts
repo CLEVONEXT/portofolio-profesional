@@ -97,13 +97,13 @@ export const NAV_ITEMS: NavItem[] = [
 export const ABOUT_CONTENT = {
   headline: 'Passionate about technology, driven by curiosity.',
   intro:
-    "I'm M. Arsyil Afif Madani, an Informatics Engineering student and software developer focused on crafting thoughtful digital products under CLEVONEXT.",
+    "I'm M. Arsyil Afif Madani, a Software Engineering vocational student and software developer focused on crafting thoughtful digital products under CLEVONEXT.",
   journey:
     '[Placeholder — Share your personal development journey, how you started exploring software and IoT, and what motivates your craft.]',
   highlights: [
     {
       label: 'EDUCATION',
-      value: 'Informatics Engineering Student.',
+      value: 'Software Engineering Vocational Student.',
     },
     {
       label: 'FOCUS',
@@ -368,10 +368,10 @@ export const EXPERIENCE: ExperienceItem[] = [
   {
     period: 'Ongoing',
     category: 'Education',
-    role: 'Informatics Engineering Student',
-    organization: '[University / Institution Name]',
+    role: 'Software Engineering vocational student',
+    organization: 'SMK KRIAN 1 SIDOARJO',
     summary:
-      '[Placeholder — Add your academic focus, coursework highlights, or campus tech community involvement.]',
+      '[Placeholder — Add your academic focus, key subjects, or extracurricular tech involvement.]',
     isPlaceholder: true,
   },
   {

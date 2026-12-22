@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type MouseEvent } from 'react';
 import { motion } from 'framer-motion';
-import { Briefcase, Cpu, Home, Languages, Mail, Moon, Sun } from 'lucide-react';
+import { Award, Briefcase, Cpu, Home, Languages, Mail, Moon, Sun } from 'lucide-react';
 import { UI_COPY, type Lang } from '../data/i18n';
 import { NAV_ITEMS, SITE } from '../data/portfolio';
 import type { Theme } from '../lib/theme';
@@ -123,7 +123,7 @@ export function Navbar({
   const mobileActiveId =
     currentActive === 'about'
       ? 'top'
-      : currentActive === 'experience' || currentActive === 'achievements'
+      : currentActive === 'experience'
         ? 'skills'
         : currentActive;
 
@@ -131,6 +131,7 @@ export function Navbar({
     { id: 'top', label: copy.home, icon: Home },
     { id: 'projects', label: copy.projects, icon: Briefcase },
     { id: 'skills', label: copy.skills, icon: Cpu },
+    { id: 'achievements', label: lang === 'id' ? 'Sertifikat' : 'Awards', icon: Award },
     { id: 'contact', label: copy.contact, icon: Mail },
   ];
 
@@ -284,13 +285,13 @@ export function Navbar({
         </div>
       </header>
 
-      {/* Mobile bottom navigation — frosted glassmorphism, safe-area aware */}
+      {/* Mobile bottom navigation — matching Admin bottom bar with top active indicator */}
       <nav
         aria-label="Mobile bottom navigation"
-        className="fixed inset-x-3 bottom-0 z-40 mb-2 rounded-2xl border border-[#FFFFFF]/65 bg-[#FFFFFF]/72 px-1.5 pt-1.5 pb-1.5 shadow-[0_8px_28px_rgba(25,25,25,0.12)] ring-1 ring-inset ring-[#FFFFFF]/60 [backdrop-filter:blur(18px)_saturate(1.5)] dark:border-[#FFFFFF]/12 dark:bg-[#151617]/74 dark:shadow-[0_8px_28px_rgba(0,0,0,0.5)] dark:ring-[#FFFFFF]/8 md:hidden"
+        className="fixed inset-x-3 bottom-0 z-40 mb-2 rounded-2xl border border-[#FFFFFF]/65 bg-[#FFFFFF]/78 px-1.5 pt-1 pb-1.5 shadow-[0_8px_28px_rgba(25,25,25,0.12)] ring-1 ring-inset ring-[#FFFFFF]/60 [backdrop-filter:blur(18px)_saturate(1.5)] dark:border-[#FFFFFF]/12 dark:bg-[#151617]/82 dark:shadow-[0_8px_28px_rgba(0,0,0,0.5)] dark:ring-[#FFFFFF]/8 md:hidden"
         style={{ paddingBottom: 'max(0.375rem, env(safe-area-inset-bottom))' }}
       >
-        <ul className="grid grid-cols-4 gap-0.5">
+        <ul className="grid grid-cols-5 gap-0.5">
           {mobileTabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = mobileActiveId === tab.id;
@@ -300,22 +301,25 @@ export function Navbar({
                   href={`#${tab.id}`}
                   onClick={(e) => handleSectionClick(e, tab.id)}
                   aria-current={isActive ? 'location' : undefined}
-                  className={`relative flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl text-[10.5px] font-medium transition-colors ${
+                  className={`relative flex min-h-[50px] flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-medium transition-colors ${
                     isActive
-                      ? 'text-[#F5F5F3] dark:text-[#0D0E0F]'
-                      : 'text-[#686868] dark:text-[#A5A5A3]'
+                      ? 'text-[#191919] dark:text-[#F5F5F3]'
+                      : 'text-[#686868] hover:text-[#191919] dark:text-[#A5A5A3] dark:hover:text-[#F5F5F3]'
                   }`}
                 >
                   {isActive && (
                     <motion.span
                       layoutId="mobile-tab-active"
-                      className="absolute inset-0 rounded-xl bg-[#191919] dark:bg-[#F5F5F3]"
+                      className="absolute top-0 h-0.5 w-6 rounded-full bg-[#191919] dark:bg-[#F5F5F3]"
                       aria-hidden="true"
                       transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
                     />
                   )}
-                  <Icon className="relative h-4 w-4" />
-                  <span className="relative">{tab.label}</span>
+                  <Icon
+                    className="relative h-[18px] w-[18px]"
+                    strokeWidth={isActive ? 2.2 : 1.8}
+                  />
+                  <span className="relative max-w-full truncate">{tab.label}</span>
                 </a>
               </li>
             );

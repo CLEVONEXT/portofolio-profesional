@@ -31,11 +31,11 @@ export const UI_COPY = {
       headlineStart: 'Passionate about technology,',
       headlineItalic: 'driven by curiosity.',
       intro:
-        "I'm M. Arsyil Afif Madani, an Informatics Engineering student and software developer focused on crafting thoughtful digital products under CLEVONEXT.",
+        "I'm M. Arsyil Afif Madani, a Software Engineering vocational student and software developer focused on crafting thoughtful digital products under CLEVONEXT.",
       journey:
         '[Placeholder — Share your personal development journey, how you started exploring software and IoT, and what motivates your craft.]',
       highlights: [
-        { label: 'EDUCATION', value: 'Informatics Engineering Student.' },
+        { label: 'EDUCATION', value: 'Software Engineering Vocational Student.' },
         { label: 'FOCUS', value: 'Web Development, IoT, and Digital Product Development.' },
         { label: 'GOAL', value: 'Building innovative solutions that solve real-world problems.' },
       ],
@@ -144,11 +144,11 @@ export const UI_COPY = {
       headlineStart: 'Antusias pada teknologi,',
       headlineItalic: 'digerakkan oleh rasa ingin tahu.',
       intro:
-        'Saya M. Arsyil Afif Madani, mahasiswa Teknik Informatika dan pengembang perangkat lunak yang berfokus membangun produk digital bersama CLEVONEXT.',
+        'Saya M. Arsyil Afif Madani, siswa SMK jurusan Software Engineering dan pengembang perangkat lunak yang berfokus membangun produk digital bersama CLEVONEXT.',
       journey:
         '[Placeholder — Bagikan perjalanan pengembangan Anda, awal mula mendalami software dan IoT, serta hal yang mendorong karya Anda.]',
       highlights: [
-        { label: 'PENDIDIKAN', value: 'Mahasiswa Teknik Informatika.' },
+        { label: 'PENDIDIKAN', value: 'Siswa SMK Jurusan Software Engineering.' },
         { label: 'FOKUS', value: 'Pengembangan Web, IoT, dan Pengembangan Produk Digital.' },
         { label: 'TUJUAN', value: 'Membangun solusi inovatif untuk permasalahan nyata.' },
       ],

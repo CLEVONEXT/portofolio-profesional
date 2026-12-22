@@ -25,6 +25,7 @@ import type { Session } from '@supabase/supabase-js';
 import type { AchievementItem, PortfolioSettings, ProjectItem, ProjectSlide } from '../data/portfolio';
 import { UI_COPY, applyUICopy, type UILanguages } from '../data/i18n';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { twin, type Bilingual, type SiteCopy, type TargetLang } from '../lib/translate';
 import {
   formatBytes,
   uploadAssetWithProgress,
@@ -120,6 +121,8 @@ export function AdminModal({
   const [settingsDraft, setSettingsDraft] = useState<PortfolioSettings>(settings);
   const [settingsText, setSettingsText] = useState('');
   const [copyText, setCopyText] = useState('');
+  const [autoLang, setAutoLang] = useState<TargetLang>('en');
+  const [translating, setTranslating] = useState(false);
   const [settingsSaveMessage, setSettingsSaveMessage] = useState('');
   const [profileUploadLoading, setProfileUploadLoading] = useState(false);
   const [profileUploadError, setProfileUploadError] = useState('');
@@ -155,8 +158,10 @@ export function AdminModal({
 
   useEffect(() => setSettingsDraft(settings), [settings]);
   useEffect(() => {
-    setCopyText(JSON.stringify(settingsDraft.copy ?? UI_COPY, null, 2));
-  }, [settingsDraft.copy]);
+    // Show only the chosen editor language; saving mirrors it into EN/ID automatically.
+    const full = (settingsDraft.copy ?? UI_COPY) as unknown as Bilingual<SiteCopy>;
+    setCopyText(JSON.stringify(full[autoLang] ?? {}, null, 2));
+  }, [settingsDraft.copy, autoLang]);
   useEffect(() => {
     if (tab === 'settings') {
       setSettingsText(JSON.stringify({
@@ -566,6 +571,19 @@ export function AdminModal({
     setCropTarget({ file, aspect, preserveQuality, onDone });
   };
 
+  const handleAutoLanguage = async () => {
+    if (!copyText.trim()) return;
+    setTranslating(true);
+    try {
+      const mirrored = await twin(JSON.parse(copyText) as SiteCopy, autoLang);
+      setCopyText(JSON.stringify(mirrored, null, 2));
+      setSettingsSaveMessage(`Terjemahan ${autoLang === 'en' ? 'EN → ID' : 'ID → EN'} siap. Tekan Simpan untuk menyimpan.`);
+    } catch {
+      setSaveError('JSON teks website tidak valid.');
+    }
+    setTranslating(false);
+  };
+
   const handleSaveSettings = async (e: FormEvent) => {
     e.preventDefault();
     if (!supabase) return;
@@ -590,12 +608,21 @@ export function AdminModal({
     const normalized = { ...settingsDraft, skillGroups: parsedSkills, techBadges: parsedBadges };
     let parsedCopy: UILanguages = normalized.copy ?? UI_COPY;
     if (copyText.trim()) {
+      let parsed: unknown;
       try {
-        parsedCopy = JSON.parse(copyText) as UILanguages;
+        parsed = JSON.parse(copyText);
       } catch {
         setSaveError('JSON teks website tidak valid.');
         setSaving(false);
         return;
+      }
+      // Auto-language: mirrored JSON is single-language, mirror it from the chosen editor language.
+      if (parsed && typeof parsed === 'object' && 'en' in parsed && 'id' in parsed) {
+        parsedCopy = parsed as UILanguages;
+      } else {
+        setTranslating(true);
+        parsedCopy = (await twin(parsed as SiteCopy, autoLang)) as unknown as UILanguages;
+        setTranslating(false);
       }
     }
     const withCopy = { ...normalized, copy: parsedCopy };
@@ -2257,9 +2284,34 @@ export function AdminModal({
                         <div className="rounded-2xl border border-[#303133] bg-[#151617] p-5">
                           <label className="block text-sm font-medium text-[#F5F5F3]">Teks semua halaman (EN / ID)</label>
                           <p className="mt-1 text-[11px] leading-relaxed text-[#777875]">
-                            Edit teks Navbar, Hero, About, Projects, Skills, Experience, Achievements, Contact, dan Footer di sini.
+                            Tulis teks satu bahasa saja di bawah ini, lalu tekan Simpan. Bahasa lainnya (EN atau ID) akan diterjemahkan otomatis.
                             Struktur JSON tidak boleh dihapus.
                           </p>
+                          <div className="mt-3 flex flex-wrap items-center gap-2">
+                            {(['en', 'id'] as const).map((l) => (
+                              <button
+                                key={l}
+                                type="button"
+                                onClick={() => {
+                                  // Switch editor language: load that language's current copy into the textarea.
+                                  const full = (settingsDraft.copy ?? UI_COPY) as unknown as Bilingual<SiteCopy>;
+                                  setAutoLang(l);
+                                  setCopyText(JSON.stringify(full[l] ?? {}, null, 2));
+                                }}
+                                className={`rounded-full px-3 py-1.5 text-[11px] font-semibold ${autoLang === l ? 'bg-[#F5F5F3] text-[#0D0E0F]' : 'border border-[#303133] text-[#A5A5A3]'}`}
+                              >
+                                {l === 'en' ? 'English → otomatis Indonesia' : 'Indonesia → otomatis English'}
+                              </button>
+                            ))}
+                            <button
+                              type="button"
+                              disabled={translating}
+                              onClick={handleAutoLanguage}
+                              className="rounded-full border border-[#303133] px-3 py-1.5 text-[11px] font-semibold text-[#F5F5F3] hover:bg-[#1B1C1E] disabled:opacity-50"
+                            >
+                              {translating ? 'Menerjemahkan...' : 'Terjemahkan sekarang'}
+                            </button>
+                          </div>
                           <textarea
                             rows={28}
                             value={copyText}

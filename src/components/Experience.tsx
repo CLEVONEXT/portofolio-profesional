@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion';
+﻿import { motion } from 'framer-motion';
 import { UI_COPY, type Lang } from '../data/i18n';
 import { EXPERIENCE, type ExperienceItem } from '../data/portfolio';
 
@@ -19,10 +19,10 @@ const DEFAULT_EN_EXPERIENCE: ExperienceItem[] = [
   {
     period: 'Ongoing',
     category: 'Education',
-    role: 'Informatics Engineering Student',
-    organization: '[University / Institution Name]',
+    role: 'Software Engineering vocational student',
+    organization: 'SMK KRIAN 1 SIDOARJO',
     summary:
-      '[Placeholder — Add your academic focus, coursework highlights, or campus tech community involvement.]',
+      '[Placeholder — Add your academic focus, key subjects, or extracurricular tech involvement.]',
   },
   {
     period: 'Timeline',
@@ -46,10 +46,10 @@ const EXPERIENCE_ID: ExperienceItem[] = [
   {
     period: 'Berlangsung',
     category: 'Pendidikan',
-    role: 'Mahasiswa Teknik Informatika',
-    organization: '[Nama Universitas / Institusi]',
+    role: 'Software Engineering vocational student',
+    organization: 'SMK KRIAN 1 SIDOARJO',
     summary:
-      '[Placeholder — Tambahkan fokus akademik, mata kuliah unggulan, atau keterlibatan komunitas teknologi kampus.]',
+      '[Placeholder — Tambahkan fokus akademik, mata pelajaran unggulan, atau keterlibatan ekstrakurikuler teknologi.]',
   },
   {
     period: 'Linimasa',
